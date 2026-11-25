@@ -13,6 +13,7 @@ use App\Support\Settings;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -81,5 +82,20 @@ class SeedersTest extends TestCase
 
         $this->expectExceptionMessage('DEMO_STAFF_PASSWORD est vide');
         $this->seed(DemoSeeder::class);
+    }
+
+    public function test_running_the_demo_seeder_twice_creates_no_duplicate_anywhere(): void
+    {
+        config(['fott.demo_staff_password' => 'mot-de-passe-de-test']);
+        $this->seed(SettingsSeeder::class);
+        $this->seed(DemoSeeder::class);
+        $tables = ['staff', 'couriers', 'clients', 'subscriptions', 'payments', 'cycles', 'audit_logs', 'plans', 'quartiers', 'laundries', 'settings'];
+        $count = fn () => array_combine($tables, array_map(fn ($t) => DB::table($t)->count(), $tables));
+        $before = $count();
+
+        $this->seed(SettingsSeeder::class);
+        $this->seed(DemoSeeder::class);
+
+        $this->assertSame($before, $count());
     }
 }

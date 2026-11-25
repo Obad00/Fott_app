@@ -6,15 +6,13 @@ use App\Models\Client;
 use App\Models\LoginCode;
 use App\Support\Phone;
 use App\Support\Throttle;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
  * « Retrouver mon espace », étape 1 : crée un code à 6 chiffres si le numéro est inscrit.
  * La réponse est la même que le numéro soit inscrit ou non (on ne révèle pas qui est client).
  *
- * V1 : le bureau lit le code (LOT 2) et le transmet. Pour la démo, et UNIQUEMENT en APP_ENV=local,
- * le code est écrit dans le log Laravel. Jamais en production (test LoginCodeLocalLogTest).
+ * V1 : le bureau lit le code sur la page Aujourd'hui (carte « Codes de connexion ») et le transmet.
  */
 class RequestLoginCode
 {
@@ -30,10 +28,7 @@ class RequestLoginCode
             return;
         }
 
-        [, $plain] = LoginCode::issue($normalized, $ip);
-
-        if (app()->environment('local')) {
-            Log::info('[DÉMO LOCAL] Code de connexion pour le '.Phone::format($normalized).' : '.$plain);
-        }
+        // Le code n'est écrit nulle part (ni log ni réponse) : le bureau le lit sur la page Aujourd'hui.
+        LoginCode::issue($normalized, $ip);
     }
 }

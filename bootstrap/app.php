@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveStaff;
+use App\Http\Middleware\NoIndex;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,9 +14,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Client non connecté : « Retrouver mon espace ». Client connecté sur une page publique : son espace.
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('client', 'client/*') ? '/retrouver' : '/');
-        $middleware->redirectUsersTo('/client');
+        // Invité : « Retrouver mon espace » côté client, connexion /bureau côté bureau.
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->is('client', 'client/*') => '/retrouver',
+            $request->is('coord', 'coord/*') => '/bureau',
+            default => '/',
+        });
+        // Déjà connecté sur une page d'accueil : son espace.
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('bureau') ? '/coord' : '/client');
+        $middleware->alias([
+            'staff.active' => EnsureActiveStaff::class,
+            'noindex' => NoIndex::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

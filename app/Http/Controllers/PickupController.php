@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Actions\CancelPickup;
 use App\Actions\RequestPickup;
 use App\Enums\Slot;
-use App\Enums\SubscriptionStatus;
 use App\Models\Cycle;
 use App\Support\Dates;
 use App\Support\PickupSlots;
@@ -21,18 +20,18 @@ class PickupController extends Controller
 {
     public function create(Request $request, PickupSlots $slots, Settings $settings): View|RedirectResponse
     {
-        $client = $request->user('client')->load(['quartier', 'currentSubscription']);
-        $subscription = $client->currentSubscription;
-        if ($subscription?->status !== SubscriptionStatus::Active) {
+        $client = $request->user('client')->load('quartier');
+        $subscription = $client->displaySubscription();
+        if (! $client->activeSubscriptions()->exists()) {
             return redirect('/client');
         }
 
-        $days = $slots->offered($subscription);
+        $days = $slots->offered($client);
 
         // Pourquoi aucun créneau : passages de la période épuisés, ou tout est complet / fermé.
         $noSlotReason = null;
         if (! $days) {
-            $period = $subscription->periodAt();
+            $period = $subscription?->periodAt();
             $noSlotReason = $period && $subscription->usageIn($period)['cycles'] >= $subscription->cycles_included
                 ? 'Vous avez utilisé vos '.$subscription->cycles_included.' passages jusqu’au '.Dates::short($period->end).'.'
                 : 'Aucun créneau libre pour le moment.';

@@ -11,6 +11,7 @@ use App\Models\Concerns\HasReference;
 use App\Support\Period;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -88,6 +89,11 @@ class Subscription extends Model
     public function auditLogs(): MorphMany
     {
         return $this->morphMany(AuditLog::class, 'subject');
+    }
+
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('status', SubscriptionStatus::Active);
     }
 
     public function isActive(): bool

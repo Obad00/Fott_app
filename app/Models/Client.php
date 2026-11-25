@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\HasPhone;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Carbon;
 
 /** Client abonné (guard « client ») : pas de mot de passe, session longue + code à 6 chiffres. */
 class Client extends Authenticatable
@@ -45,11 +47,47 @@ class Client extends Authenticatable
         return $this->hasMany(Subscription::class);
     }
 
-    /** Dernier abonnement non résilié (à payer, actif, en pause ou expiré). */
+    /**
+     * Dernier abonnement non résilié (à payer, actif, en pause ou expiré). Pour l'écran, préférer
+     * displaySubscription() : avec un renouvellement anticipé, le dernier créé commence plus tard.
+     */
     public function currentSubscription(): HasOne
     {
         return $this->hasOne(Subscription::class)
             ->ofMany(['id' => 'max'], fn ($q) => $q->where('status', '!=', SubscriptionStatus::Cancelled));
+    }
+
+    /** Abonnements actifs, du plus ancien au plus récent (un renouvellement anticipé en ajoute un qui commence plus tard). */
+    public function activeSubscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class)
+            ->where('status', SubscriptionStatus::Active)
+            ->orderBy('starts_on')->orderBy('id');
+    }
+
+    /** L'abonnement actif qui couvre ce jour (aujourd'hui par défaut), ou null. */
+    public function subscriptionOn(?CarbonInterface $date = null): ?Subscription
+    {
+        $day = ($date ?? today())->toDateString();
+
+        return $this->activeSubscriptions()
+            ->where('starts_on', '<=', $day)
+            ->where('ends_on', '>=', $day)
+            ->first();
+    }
+
+    /** L'abonnement à montrer : celui qui couvre aujourd'hui, sinon le dernier non résilié. */
+    public function displaySubscription(): ?Subscription
+    {
+        return $this->subscriptionOn() ?? $this->currentSubscription()->first();
+    }
+
+    /** « Payé jusqu'au » de toute la chaîne d'abonnements actifs (renouvellement compris). */
+    public function paidUntil(): ?Carbon
+    {
+        $max = $this->activeSubscriptions()->max('ends_on');
+
+        return $max ? Carbon::parse(substr((string) $max, 0, 10))->startOfDay() : null;
     }
 
     public function cycles(): HasMany

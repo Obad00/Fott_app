@@ -111,24 +111,17 @@ class RecoverTest extends TestCase
         return $lines;
     }
 
-    public function test_code_is_written_to_the_log_in_local_only(): void
+    public function test_code_is_never_written_to_the_log_in_local_nor_production(): void
     {
         $this->activeClient(attrs: ['phone' => '221770001122']);
-        $this->app->detectEnvironment(fn () => 'local');
-
-        $lines = $this->loggedLines(fn () => app(RequestLoginCode::class)->handle('77 000 11 22', '127.0.0.1'));
-        $code = LoginCode::latestUsableFor('221770001122')->code_encrypted;
-
-        $this->assertCount(1, $lines);
-        $this->assertStringContainsString($code, $lines[0]);
+        foreach (['local', 'production'] as $env) {
+            $this->app->detectEnvironment(fn () => $env);
+            $this->runLogCheck();
+        }
     }
 
-    public function test_code_is_never_written_to_the_log_in_production(): void
+    private function runLogCheck(): void
     {
-        $this->activeClient(attrs: ['phone' => '221770001122']);
-        $this->app->detectEnvironment(fn () => 'production');
-        $this->assertTrue(app()->isProduction());
-
         $lines = $this->loggedLines(fn () => app(RequestLoginCode::class)->handle('77 000 11 22', '127.0.0.1'));
         $code = LoginCode::latestUsableFor('221770001122')->code_encrypted;
 

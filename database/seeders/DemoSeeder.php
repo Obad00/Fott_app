@@ -61,16 +61,18 @@ class DemoSeeder extends Seeder
             'name' => 'Pape Gueye', 'quartier_id' => $q['Yoff'], 'transport' => Transport::Car, 'status' => CourierStatus::Active,
         ]);
 
-        // Clients : [nom, téléphone, quartier, formule, périodicité, statut]
+        // Clients : [nom, téléphone, quartier, formule, périodicité, statut, début (jours avant aujourd'hui)]
         $clients = [
-            ['Aminata Sarr', '221770000011', 'Mermoz', 'FOTT Essential', Periodicity::Monthly, SubscriptionStatus::Active],
-            ['Fatou Diop', '221770000012', 'Ngor', 'FOTT Comfort', Periodicity::Monthly, SubscriptionStatus::Unpaid],
-            ['Cheikh Ndiaye', '221770000013', 'Ouakam', 'FOTT Privilege', Periodicity::Annual, SubscriptionStatus::Active],
-            ['Mariama Faye', '221770000014', 'Yoff', 'FOTT Essential', Periodicity::Monthly, SubscriptionStatus::Expired],
-            ['Ibrahima Fall', '221770000015', 'Almadies', 'FOTT Comfort', Periodicity::Monthly, SubscriptionStatus::Unpaid],
+            ['Aminata Sarr', '221770000011', 'Mermoz', 'FOTT Essential', Periodicity::Monthly, SubscriptionStatus::Active, 10],
+            ['Fatou Diop', '221770000012', 'Ngor', 'FOTT Comfort', Periodicity::Monthly, SubscriptionStatus::Unpaid, null],
+            ['Cheikh Ndiaye', '221770000013', 'Ouakam', 'FOTT Privilege', Periodicity::Annual, SubscriptionStatus::Active, 10],
+            ['Mariama Faye', '221770000014', 'Yoff', 'FOTT Essential', Periodicity::Monthly, SubscriptionStatus::Expired, 60],
+            ['Ibrahima Fall', '221770000015', 'Almadies', 'FOTT Comfort', Periodicity::Monthly, SubscriptionStatus::Unpaid, null],
+            // Abonnement qui se termine dans 2 jours : carte « Abonnements à renouveler » du bureau.
+            ['Ndeye Diallo', '221770000016', 'Mamelles', 'FOTT Essential', Periodicity::Monthly, SubscriptionStatus::Active, 28],
         ];
 
-        foreach ($clients as [$name, $phone, $quartier, $planName, $periodicity, $status]) {
+        foreach ($clients as [$name, $phone, $quartier, $planName, $periodicity, $status, $startedDaysAgo]) {
             $client = Client::updateOrCreate(['phone' => $phone], [
                 'name' => $name, 'quartier_id' => $q[$quartier], 'address' => 'Villa 12, près de la pharmacie (adresse fictive)',
             ]);
@@ -83,7 +85,7 @@ class DemoSeeder extends Seeder
             $sub->preferred_method = PaymentMethod::Wave;
 
             if ($status !== SubscriptionStatus::Unpaid) {
-                $start = $status === SubscriptionStatus::Expired ? now()->subMonths(2) : now()->subDays(10);
+                $start = now()->subDays($startedDaysAgo);
                 $sub->starts_on = $start->toDateString();
                 $sub->ends_on = $start->copy()->addMonths($periodicity->months())->subDay()->toDateString();
             }
@@ -122,6 +124,9 @@ class DemoSeeder extends Seeder
             ]);
         }
 
-        AuditLog::record('Données de démonstration', null, null, 'DONNÉES DE DÉMONSTRATION');
+        // Relançable sans doublon : tout passe par updateOrCreate / exists(), y compris cette ligne du journal.
+        if (! AuditLog::where('action', 'Données de démonstration')->exists()) {
+            AuditLog::record('Données de démonstration', null, null, 'DONNÉES DE DÉMONSTRATION');
+        }
     }
 }

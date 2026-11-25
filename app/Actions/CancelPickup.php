@@ -13,6 +13,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Annuler une collecte : possible tant que le passage est « planifie » et que le créneau n'a pas commencé.
  * Le passage est rendu au client (une collecte annulée ne compte pas dans la période).
+ *
+ * Verrous (règle commune, voir app/Actions/README.md) : 2) le passage.
  */
 class CancelPickup
 {

@@ -4,9 +4,9 @@ namespace App\Support;
 
 use App\Enums\CycleStep;
 use App\Enums\Slot;
+use App\Models\Client;
 use App\Models\ClosedDay;
 use App\Models\Cycle;
-use App\Models\Subscription;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -16,7 +16,8 @@ use Carbon\CarbonInterface;
  * Un créneau est proposé seulement s'il :
  * - tombe dans les « booking_weeks_ahead » prochaines semaines ;
  * - commence dans plus de « booking_cutoff_hours » heures ;
- * - n'est pas après la date « payé jusqu'au » ;
+ * - tombe dans un abonnement actif du client (renouvellement anticipé compris), donc pas après
+ *   la date « payé jusqu'au » ;
  * - n'est pas un jour fermé ;
  * - laisse un passage dans la période de forfait de ce jour-là ;
  * - n'est pas complet (« slot_capacity »). Ce dernier point est revérifié sous verrou par RequestPickup.
@@ -30,13 +31,13 @@ class PickupSlots
      *
      * @return list<array{date: CarbonImmutable, slots: list<Slot>}>
      */
-    public function offered(Subscription $subscription): array
+    public function offered(Client $client): array
     {
         $days = [];
         foreach ($this->candidateDays() as $day) {
             $slots = array_values(array_filter(
                 Slot::cases(),
-                fn (Slot $slot) => $this->unavailableReason($subscription, $day, $slot) === null
+                fn (Slot $slot) => $this->unavailableReason($client, $day, $slot) === null
                     && $this->remainingCapacity($day, $slot) > 0,
             ));
             if ($slots) {
@@ -48,7 +49,7 @@ class PickupSlots
     }
 
     /** Raison (en français) pour laquelle ce créneau ne peut pas être demandé, hors capacité ; null s'il est possible. */
-    public function unavailableReason(Subscription $subscription, CarbonInterface $date, Slot $slot): ?string
+    public function unavailableReason(Client $client, CarbonInterface $date, Slot $slot): ?string
     {
         $day = CarbonImmutable::parse($date->toDateString(), config('app.timezone'));
 
@@ -61,17 +62,18 @@ class PickupSlots
         if ($slot->startsAt($day)->lt(now()->addHours($this->settings->int('booking_cutoff_hours', 12)))) {
             return 'Ce créneau commence trop tôt. Choisissez un autre créneau.';
         }
-        if (! $subscription->ends_on || $day->gt($subscription->ends_on)) {
-            return 'Ce créneau est après la fin de votre abonnement.';
+        $subscription = $client->subscriptionOn($day);
+        if (! $subscription) {
+            $paidUntil = $client->paidUntil();
+
+            return $paidUntil && $day->gt($paidUntil)
+                ? 'Ce créneau est après la fin de votre abonnement.'
+                : 'Ce créneau est en dehors de votre abonnement.';
         }
         if (ClosedDay::where('date', $day->toDateString())->exists()) {
             return 'FOTT ne passe pas ce jour-là. Choisissez un autre jour.';
         }
-        $period = $subscription->periodAt($day);
-        if (! $period) {
-            return 'Ce créneau est en dehors de votre abonnement.';
-        }
-        if ($subscription->usageIn($period)['cycles'] >= $subscription->cycles_included) {
+        if ($subscription->usageIn($subscription->periodAt($day))['cycles'] >= $subscription->cycles_included) {
             return 'Vous avez déjà utilisé tous vos passages pour cette période.';
         }
 
@@ -89,14 +91,13 @@ class PickupSlots
         return $this->capacity() - self::bookedCount($date, $slot);
     }
 
-    /** Collectes non annulées du créneau. $lock : lecture verrouillante (dernière version validée), dans une transaction. */
-    public static function bookedCount(CarbonInterface $date, Slot $slot, bool $lock = false): int
+    /** Collectes non annulées du créneau. */
+    public static function bookedCount(CarbonInterface $date, Slot $slot): int
     {
         return Cycle::query()
             ->where('pickup_date', $date->toDateString())
             ->where('slot', $slot)
             ->where('step', '!=', CycleStep::Cancelled)
-            ->when($lock, fn ($q) => $q->lockForUpdate())
             ->count();
     }
 

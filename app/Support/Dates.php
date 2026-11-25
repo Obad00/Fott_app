@@ -33,4 +33,17 @@ final class Dates
 
         return $day.' à '.self::time($d);
     }
+
+    /** Jours écoulés depuis une date (jours du calendrier, à Dakar) : « aujourd’hui », « il y a 1 jour », « il y a 5 jours ». */
+    public static function daysAgo(CarbonInterface $d): string
+    {
+        $tz = config('app.timezone');
+        $days = (int) $d->copy()->setTimezone($tz)->startOfDay()->diffInDays(now($tz)->startOfDay());
+
+        return match (true) {
+            $days <= 0 => 'aujourd’hui',
+            $days === 1 => 'il y a 1 jour',
+            default => 'il y a '.$days.' jours',
+        };
+    }
 }

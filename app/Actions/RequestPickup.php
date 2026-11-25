@@ -25,8 +25,9 @@ use Illuminate\Validation\ValidationException;
  * - deux clients sur le même créneau : le verrou sur la ligne pickup_slots les sérialise ;
  *   « slot_capacity » ne peut pas être dépassé.
  *
- * ORDRE DES VERROUS, À GARDER PARTOUT : 1) abonnement, 2) créneau. Deux transactions qui prendraient
- * ces verrous dans l'ordre inverse pourraient s'attendre mutuellement (interblocage MySQL).
+ * Verrous (règle commune, voir app/Actions/README.md) : 1) abonnements du client par id, 3) créneau.
+ * Aucun passage n'est verrouillé ici : le comptage de capacité est une lecture simple, sûre parce que
+ * les verrous sont les premières lectures de la transaction (voir ci-dessous).
  */
 class RequestPickup
 {
@@ -53,29 +54,34 @@ class RequestPickup
             // s'il passait avant l'attente d'un verrou, les comptages qui suivent reliraient un état
             // périmé et ne verraient pas les réservations validées entre-temps (sur-réservation).
 
-            // Verrou 1 : l'abonnement. Un même client ne réserve pas deux fois en parallèle.
-            $subscription = Subscription::where('client_id', $client->id)
+            // Verrou 1 : les abonnements actifs du client (un renouvellement anticipé en fait deux), par id.
+            // Un même client ne réserve pas deux fois en parallèle.
+            $locked = Subscription::where('client_id', $client->id)
                 ->where('status', SubscriptionStatus::Active)
-                ->latest('id')
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->first()
-                ?? throw ValidationException::withMessages(['when' => 'Votre abonnement n’est pas actif.']);
+                ->get();
+            if ($locked->isEmpty()) {
+                throw ValidationException::withMessages(['when' => 'Votre abonnement n’est pas actif.']);
+            }
 
             // Verrou 2 : le créneau. Les réservations d'un même créneau passent une par une.
             DB::table('pickup_slots')->where('date', $day)->where('slot', $slot->value)->lockForUpdate()->first();
 
             // Comptages : uniquement APRÈS les deux verrous (voir ci-dessus).
             // Une seule collecte « prévue » à la fois, et quota de la période (dans unavailableReason).
-            if ($subscription->cycles()->where('step', CycleStep::Planned)->exists()) {
+            if ($client->cycles()->where('step', CycleStep::Planned)->exists()) {
                 throw ValidationException::withMessages(['when' => 'Vous avez déjà une collecte prévue.']);
             }
 
-            if ($reason = $this->slots->unavailableReason($subscription, $date, $slot)) {
+            if ($reason = $this->slots->unavailableReason($client, $date, $slot)) {
                 throw ValidationException::withMessages(['when' => $reason]);
             }
+            $subscription = $client->subscriptionOn($date); // celui qui couvre le jour choisi
 
-            // Capacité : lecture verrouillante en plus, pour lire la dernière version validée quoi qu'il arrive.
-            if (PickupSlots::bookedCount($date, $slot, lock: true) >= $this->slots->capacity()) {
+            // Capacité : lecture simple (pas de verrou sur les passages APRÈS le créneau : ce serait l'ordre
+            // inverse de la règle). Elle voit les réservations validées car la vue est prise après les verrous.
+            if (PickupSlots::bookedCount($date, $slot) >= $this->slots->capacity()) {
                 throw ValidationException::withMessages(['when' => 'Ce créneau est complet. Choisissez-en un autre.']);
             }
 

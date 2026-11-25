@@ -24,8 +24,8 @@ class ClientSpaceController extends Controller
     {
         /** @var Client $client */
         $client = $request->user('client');
-        $client->load(['quartier', 'currentSubscription.plan']);
-        $subscription = $client->currentSubscription;
+        $client->load('quartier');
+        $subscription = $client->displaySubscription()?->load('plan');
 
         $cycles = $client->cycles()->with('subscription')->latest('pickup_date')->latest('id')->limit(10)->get();
         $open = $cycles->filter(fn ($c) => $c->step->isOpen())->sortBy('pickup_date')->values();
@@ -47,8 +47,9 @@ class ClientSpaceController extends Controller
             'subscription' => $subscription,
             'openCycles' => $open,
             'lastDelivered' => $lastDelivered,
-            'canRequest' => $subscription?->status === SubscriptionStatus::Active
+            'canRequest' => $client->activeSubscriptions()->exists()
                 && ! $open->contains(fn ($c) => $c->step === CycleStep::Planned),
+            'paidUntil' => $client->paidUntil(),
             'period' => $period,
             'usage' => $period ? $subscription->usageIn($period) : null,
             'quartiers' => Quartier::served()->get(),

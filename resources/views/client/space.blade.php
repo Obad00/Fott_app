@@ -42,7 +42,7 @@
 @endif
 @if ($period && $usage)
       <section class="card forfait">
-        <div class="tc-head"><p class="eyebrow">Ce mois-ci</p><span class="ref">Payé jusqu’au {{ Dates::short($subscription->ends_on) }}</span></div>
+        <div class="tc-head"><p class="eyebrow">Ce mois-ci</p><span class="ref">Payé jusqu’au {{ Dates::short($paidUntil ?? $subscription->ends_on) }}</span></div>
         <div class="gauge"><span><x-icon name="scale" :size="20" /> Kilos</span><progress max="{{ $subscription->quota_kg }}" value="{{ min($usage['kg'], $subscription->quota_kg) }}"></progress><b>{{ $usage['kg'] }} kg sur {{ $subscription->quota_kg }}</b></div>
         <div class="gauge"><span><x-icon name="truck" :size="20" /> Passages</span><span class="dots">@for ($i = 0; $i < $subscription->cycles_included; $i++)<i class="{{ $i < $usage['cycles'] ? 'on' : '' }}"></i>@endfor</span><b>{{ $usage['cycles'] }} sur {{ $subscription->cycles_included }}</b></div>
         <p class="fine">Les kilos non utilisés ne passent pas au mois suivant.</p>

@@ -20,5 +20,7 @@ return [
         'per_phone' => ['max' => 3, 'minutes' => 10],
         'per_ip_per_minute' => 10,
         'per_ip_per_hour' => 100,
+        // Connexion du bureau : 5 échecs par numéro en 15 minutes (les réussites ne comptent pas).
+        'staff_login' => ['max' => 5, 'minutes' => 15],
     ],
 ];

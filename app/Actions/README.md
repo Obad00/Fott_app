@@ -39,16 +39,46 @@ rien n'est à réécrire.
 | 1 | `ReportIncident` | Signaler un problème (client) | ✅ |
 | 1 | `UpdateClientInfo` | Mes infos | ✅ |
 | 1 | `ExpireSubscriptions` | Tâche de nuit : abonnements dont « payé jusqu'au » est passé → expiré | ✅ |
-| 1→2 | `RecordPayment` → `ActivateSubscription` | Paiement manuel reçu, l'abonnement démarre (sans écran au lot 1, utilisé pour la démo) | ✅ |
-| 2 | `AssignCourier` | Attribuer un livreur (une collecte ou en groupe) | |
+| 1→2a | `RecordPayment` → `ActivateSubscription` | Premier paiement reçu (verrou : un double clic = un paiement), l'abonnement démarre | ✅ |
+| 2a | `RenewSubscription` | Renouvellement (formule et durée au choix) : lendemain de « payé jusqu'au », ou jour du paiement si terminé | ✅ |
+| 2a | `AuthenticateStaff` | Connexion du bureau (5 échecs / 15 min par numéro, IP large) | ✅ |
+| 2a | `AssignCourier` | Attribuer un livreur (une collecte ou en groupe, passages terminés ignorés) | ✅ |
 | 2 | `AdvanceCycleStep` | Faire avancer le linge d'une étape | |
 | 2 | `RecordWeight` | Saisir le poids, calculer le dépassement, créer le paiement « à payer » | |
 | 2 | `ConfirmDeliveryByCall` | Résultat de l'appel : confirmé, pas de réponse, contesté | |
 | 2 | `ResolveIncident` | Résoudre un problème | |
 | 3 | `ChangeSubscriptionStatus`, `UpdatePlan`, `UpdateRules`… | Gestion et Réglages (avec motif) | |
 
+## Ordre des verrous (règle unique, à respecter dans toute nouvelle Action)
+
+Quand une transaction verrouille plusieurs lignes (`lockForUpdate`), elle les prend **toujours dans cet ordre**,
+et, à un même niveau, **par id croissant** :
+
+1. les **abonnements** du client (`subscriptions`) ;
+2. les **passages** (`cycles`) ;
+3. le **créneau** (`pickup_slots`, ligne créée avant la transaction par `insertOrIgnore`) ;
+4. les **paiements** (`payments`).
+
+On peut sauter un niveau, jamais revenir en arrière (ex. : passage puis abonnement est interdit).
+Les verrous sont les **premières lectures** de la transaction : en REPEATABLE READ (MySQL), une lecture
+ordinaire faite avant figerait une vue périmée. Les codes de connexion (`login_codes`) sont une table à part,
+jamais verrouillée avec les autres.
+
+| Action | Verrous pris |
+|---|---|
+| `RequestPickup` | 1 abonnements actifs du client (par id) → 3 créneau |
+| `CancelPickup` | 2 le passage |
+| `AssignCourier` | 2 le passage (en groupe : un à la fois, par id) |
+| `RecordPayment` | 1 l'abonnement payé |
+| `RenewSubscription` | 1 tous les abonnements du client (par id) |
+| `LoginCode::issue` | `login_codes` du numéro seulement |
+| `ExpireSubscriptions`, `ActivateSubscription`, `RegisterClient`, `UpdateClientInfo`, `ReportIncident`, `VerifyLoginCode` | aucun verrou explicite |
+
+Les tests de concurrence MySQL (`--group=mysql`) vérifient les cas sensibles.
+
 ## Règles transverses (hors Actions)
 
 - Période de forfait : `Subscription::periodAt()` et `usageIn()`.
 - Créneaux proposés : `App\Support\PickupSlots` (même règle à l'affichage et à la validation).
+- Page Aujourd'hui du bureau : `App\Support\OfficeToday` (cartes, compteurs, « (N) » du titre).
 - Téléphones : `App\Support\Phone::normalize()`, seule fonction de normalisation.
