@@ -3,27 +3,42 @@
 namespace App\Support;
 
 /**
- * Téléphones sénégalais : stockés « 221XXXXXXXXX », affichés « 77 123 45 67 ».
+ * Téléphones sénégalais : la SEULE fonction de normalisation de l'application.
+ * Stockés « 221XXXXXXXXX », affichés « 77 123 45 67 ».
  */
 final class Phone
 {
-    /** Mobiles (70, 71, 75, 76, 77, 78) et fixes (33). */
-    private const PATTERN = '/^(7[0-8]|33)\d{7}$/';
+    /**
+     * Préfixes mobiles sénégalais acceptés (2 premiers chiffres des 9 chiffres nationaux).
+     * 70 : Expresso · 75, 76 : Free · 77, 78 : Orange (Sonatel).
+     * À compléter ici si un nouvel opérateur ou préfixe apparaît.
+     */
+    public const MOBILE_PREFIXES = ['70', '75', '76', '77', '78'];
 
-    /** Retourne « 221XXXXXXXXX », ou null si le numéro n'est pas un numéro sénégalais valide. */
+    public const COUNTRY_CODE = '221';
+
+    /**
+     * Retourne « 221XXXXXXXXX », ou null si ce n'est pas un mobile sénégalais valide.
+     * Accepte les espaces, tirets, points, « +221 », « 00221 » et « 221 » devant.
+     */
     public static function normalize(?string $input): ?string
     {
         if ($input === null) {
             return null;
         }
         $digits = preg_replace('/\D+/', '', $input) ?? '';
-        if (str_starts_with($digits, '00221')) {
+
+        if (str_starts_with($digits, '00'.self::COUNTRY_CODE)) {
             $digits = substr($digits, 5);
-        } elseif (strlen($digits) === 12 && str_starts_with($digits, '221')) {
+        } elseif (strlen($digits) === 12 && str_starts_with($digits, self::COUNTRY_CODE)) {
             $digits = substr($digits, 3);
         }
 
-        return preg_match(self::PATTERN, $digits) ? '221'.$digits : null;
+        if (strlen($digits) !== 9 || ! in_array(substr($digits, 0, 2), self::MOBILE_PREFIXES, true)) {
+            return null;
+        }
+
+        return self::COUNTRY_CODE.$digits;
     }
 
     public static function isValid(?string $input): bool
@@ -49,5 +64,13 @@ final class Phone
         $n = self::normalize($phone);
 
         return $n ? 'tel:+'.$n : '';
+    }
+
+    /** Lien WhatsApp « https://wa.me/221… » (simple lien de discussion, pas d'envoi automatique). */
+    public static function whatsappLink(?string $phone): string
+    {
+        $n = self::normalize($phone);
+
+        return $n ? 'https://wa.me/'.$n : '';
     }
 }

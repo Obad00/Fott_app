@@ -25,6 +25,8 @@ return [
         'client' => [
             'driver' => 'session',
             'provider' => 'clients',
+            // Session longue du client (« se souvenir de ce téléphone ») : 12 mois, en minutes.
+            'remember' => (int) env('CLIENT_REMEMBER_DAYS', 365) * 24 * 60,
         ],
         'staff' => [
             'driver' => 'session',

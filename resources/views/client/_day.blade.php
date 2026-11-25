@@ -1,0 +1,2 @@
+{{-- Un jour de collecte et ses créneaux (maquette : cli_collecte.html). --}}
+<div class="day"><p class="day-name">{{ \App\Support\Dates::long($day['date']) }}</p><div class="slots">@foreach ($day['slots'] as $slot)@php $value = $day['date']->toDateString().'|'.$slot->value; @endphp<label class="slot"><input type="radio" name="when" value="{{ $value }}" @checked($value === $checked)><span><x-icon :name="$slot === \App\Enums\Slot::Morning ? 'sun' : 'sunset'" /><b>{{ $slot->label() }}</b><small>{{ $slot->hours() }}</small></span></label>@endforeach</div></div>

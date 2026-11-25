@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use App\Casts\PlainDate;
+use App\Enums\CycleStep;
 use App\Enums\PaymentMethod;
 use App\Enums\Periodicity;
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\HasReference;
+use App\Support\Period;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,8 +45,8 @@ class Subscription extends Model
             'price' => 'integer',
             'quota_kg' => 'integer',
             'cycles_included' => 'integer',
-            'starts_on' => 'date',
-            'ends_on' => 'date',
+            'starts_on' => PlainDate::class,
+            'ends_on' => PlainDate::class,
             'paused_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
@@ -88,5 +93,64 @@ class Subscription extends Model
     public function isActive(): bool
     {
         return $this->status === SubscriptionStatus::Active;
+    }
+
+    /** « Payé jusqu'au » : veille du même jour, N mois plus tard (31 janv. + 1 mois → 27 févr.). */
+    public static function endsOnFor(CarbonInterface $startsOn, Periodicity $periodicity): CarbonImmutable
+    {
+        return CarbonImmutable::parse($startsOn->toDateString())
+            ->addMonthsNoOverflow($periodicity->months())
+            ->subDay();
+    }
+
+    /**
+     * Période de forfait qui contient $date (aujourd'hui par défaut), ou null hors abonnement.
+     *
+     * La période part du jour de début, pas du mois calendaire : commencé le 18, l'abonnement
+     * a ses périodes du 18 au 17 du mois suivant. L'annuel se découpe en 12 périodes de la même
+     * façon. Chaque début est calculé depuis la date de départ (pas de dérive après février) :
+     * commencé le 31 janvier → 31 janv.–27 févr., 28 févr.–30 mars, 31 mars–30 avr.
+     */
+    public function periodAt(?CarbonInterface $date = null): ?Period
+    {
+        if (! $this->starts_on || ! $this->ends_on) {
+            return null;
+        }
+        $start = CarbonImmutable::parse($this->starts_on->toDateString());
+        $end = CarbonImmutable::parse($this->ends_on->toDateString());
+        $day = CarbonImmutable::parse(($date ?? now())->toDateString());
+
+        if ($day->lt($start) || $day->gt($end)) {
+            return null;
+        }
+
+        // Nombre de périodes entières déjà écoulées (12 au plus pour un annuel).
+        $months = 0;
+        while ($start->addMonthsNoOverflow($months + 1)->lte($day)) {
+            $months++;
+        }
+
+        $periodStart = $start->addMonthsNoOverflow($months);
+        $periodEnd = $start->addMonthsNoOverflow($months + 1)->subDay();
+
+        return new Period($periodStart, $periodEnd->min($end));
+    }
+
+    /**
+     * Ce qui est consommé sur une période : passages (collectes non annulées dont la date tombe
+     * dans la période) et kilos pesés. Rien ne passe à la période suivante.
+     *
+     * @return array{cycles: int, kg: int}
+     */
+    public function usageIn(Period $period): array
+    {
+        $row = $this->cycles()
+            ->where('step', '!=', CycleStep::Cancelled)
+            ->whereBetween('pickup_date', [$period->start->toDateString(), $period->end->toDateString()])
+            ->selectRaw('count(*) as n, coalesce(sum(weight_kg), 0) as kg')
+            ->toBase()
+            ->first();
+
+        return ['cycles' => (int) $row->n, 'kg' => (int) $row->kg];
     }
 }

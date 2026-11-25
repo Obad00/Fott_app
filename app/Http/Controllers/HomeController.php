@@ -25,4 +25,10 @@ class HomeController extends Controller
             'mainPhone' => $contactPhones[0] ?? null,
         ]);
     }
+
+    /** /conditions (texte à fournir par FOTT). */
+    public function conditions(Settings $settings): View
+    {
+        return view('pages.conditions', ['mainPhone' => $settings->get('contact_phones', [])[0] ?? null]);
+    }
 }

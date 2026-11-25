@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PlainDate;
 use App\Enums\CallResult;
 use App\Enums\CycleStep;
 use App\Enums\Slot;
@@ -36,7 +37,7 @@ class Cycle extends Model
     protected function casts(): array
     {
         return [
-            'pickup_date' => 'date',
+            'pickup_date' => PlainDate::class,
             'slot' => Slot::class,
             'step' => CycleStep::class,
             'call_result' => CallResult::class,

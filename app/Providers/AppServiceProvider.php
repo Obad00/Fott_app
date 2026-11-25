@@ -16,10 +16,15 @@ use App\Models\Setting;
 use App\Models\Staff;
 use App\Models\Subscription;
 use App\Support\Settings;
+use App\Support\Throttle;
 use Carbon\Carbon;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -53,11 +58,24 @@ class AppServiceProvider extends ServiceProvider
             'audit_log' => AuditLog::class,
         ]);
 
+        // POST /abonnement : par numéro (limite principale) et par IP (large, CGNAT). Voir App\Support\Throttle.
+        RateLimiter::for('signup', fn (Request $request) => array_map(
+            fn (array $l) => (new Limit($l['key'], $l['max'], $l['seconds']))->response(fn () => self::tooManySignups()),
+            Throttle::limitsFor('signup', $request->string('phone')->toString(), $request->ip()),
+        ));
+
         // Administrateur : tout. Coordinateur : tout sauf Réglages et équipe.
         Gate::define('manage-settings', fn ($user) => $user instanceof Staff && $user->active && $user->isAdmin());
         Gate::define('use-office', fn ($user) => $user instanceof Staff && $user->active);
 
         // Code de connexion en clair : bureau uniquement (V1, sans WhatsApp).
         Gate::define('read-login-code', fn ($user) => $user instanceof Staff && $user->active);
+    }
+
+    private static function tooManySignups(): RedirectResponse
+    {
+        return redirect('/#abonnement')->withInput()->withErrors([
+            'throttle' => 'Trop d’essais en peu de temps. Réessayez dans quelques minutes ou appelez FOTT.',
+        ]);
     }
 }

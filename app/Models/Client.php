@@ -29,6 +29,12 @@ class Client extends Authenticatable
         ];
     }
 
+    /** Pas de mot de passe côté client : connexion par session longue et code à 6 chiffres. */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
+
     public function quartier(): BelongsTo
     {
         return $this->belongsTo(Quartier::class);
@@ -64,5 +70,22 @@ class Client extends Authenticatable
     public function auditLogs(): MorphMany
     {
         return $this->morphMany(AuditLog::class, 'subject');
+    }
+
+    /**
+     * Empreinte de ce qui s'affiche dans l'espace client (abonnement, collectes, paiements, problèmes).
+     * La route JSON de mise à jour ne renvoie que ça : aucune donnée personnelle, jamais de code.
+     */
+    public function liveFingerprint(): string
+    {
+        $sub = $this->subscriptions()->latest('id')->first(['id', 'status', 'ends_on', 'updated_at']);
+
+        return substr(sha1(json_encode([
+            $this->updated_at?->timestamp,
+            $sub?->id, $sub?->status?->value, $sub?->ends_on?->toDateString(), $sub?->updated_at?->timestamp,
+            $this->cycles()->count(), $this->cycles()->max('updated_at'),
+            $this->payments()->count(), $this->payments()->max('updated_at'),
+            $this->incidents()->count(), $this->incidents()->max('updated_at'),
+        ])), 0, 16);
     }
 }

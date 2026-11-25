@@ -10,4 +10,15 @@ return [
         'ttl_minutes' => 15,
         'max_attempts' => 5,
     ],
+
+    /*
+     * Limites de débit (inscription, demande et vérification du code). Voir App\Support\Throttle.
+     * La limite principale est PAR NUMÉRO. Celle par IP est large : au Sénégal, beaucoup d'abonnés
+     * mobiles sortent par la même IP publique (CGNAT des opérateurs). Pas de plafond journalier par IP.
+     */
+    'rate_limits' => [
+        'per_phone' => ['max' => 3, 'minutes' => 10],
+        'per_ip_per_minute' => 10,
+        'per_ip_per_hour' => 100,
+    ],
 ];

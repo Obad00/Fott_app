@@ -28,19 +28,27 @@ rien n'est à réécrire.
   lire `Settings` (prix du kilo en plus, capacité des créneaux…) et le prix **figé** de l'abonnement.
 - Chaque Action a son test de fonctionnalité dans `tests/Feature/Actions/`.
 
-## Actions prévues
+## Actions
 
-| Lot | Action | Rôle |
-|---|---|---|
-| 1 | `RegisterClient` | Inscription : client + abonnement « à payer » au prix figé |
-| 1 | `RequestLoginCode` / `VerifyLoginCode` | Retrouver mon espace : code à 6 chiffres, 15 min, 5 essais |
-| 1 | `RequestPickup` | Demander une collecte (abonnement actif, passages restants, capacité du créneau, jours fermés) |
-| 1 | `CancelPickup` | Annuler une collecte |
-| 1 | `ReportIncident` | Signaler un problème |
-| 2 | `RecordPayment` → `ActivateSubscription` | Paiement manuel (Wave, Orange Money, espèces), l'abonnement démarre |
-| 2 | `AssignCourier` | Attribuer un livreur (une collecte ou en groupe) |
-| 2 | `AdvanceCycleStep` | Faire avancer le linge d'une étape |
-| 2 | `RecordWeight` | Saisir le poids, calculer le dépassement, créer le paiement « à payer » |
-| 2 | `ConfirmDeliveryByCall` | Résultat de l'appel : confirmé, pas de réponse, contesté |
-| 2 | `ResolveIncident` | Résoudre un problème |
-| 3 | `ChangeSubscriptionStatus`, `UpdatePlan`, `UpdateRules`… | Gestion et Réglages (avec motif) |
+| Lot | Action | Rôle | État |
+|---|---|---|---|
+| 1 | `RegisterClient` | Inscription : client + abonnement « à payer » au prix figé ; pas de doublon de numéro ; quartier desservi | ✅ |
+| 1 | `RequestLoginCode` / `VerifyLoginCode` | Retrouver mon espace : code à 6 chiffres, 15 min, 5 essais, limites par numéro et par IP | ✅ |
+| 1 | `RequestPickup` | Demander une collecte (abonnement actif, période, créneau, capacité sous verrou) | ✅ |
+| 1 | `CancelPickup` | Annuler une collecte « planifie » avant son créneau ; le passage est rendu | ✅ |
+| 1 | `ReportIncident` | Signaler un problème (client) | ✅ |
+| 1 | `UpdateClientInfo` | Mes infos | ✅ |
+| 1 | `ExpireSubscriptions` | Tâche de nuit : abonnements dont « payé jusqu'au » est passé → expiré | ✅ |
+| 1→2 | `RecordPayment` → `ActivateSubscription` | Paiement manuel reçu, l'abonnement démarre (sans écran au lot 1, utilisé pour la démo) | ✅ |
+| 2 | `AssignCourier` | Attribuer un livreur (une collecte ou en groupe) | |
+| 2 | `AdvanceCycleStep` | Faire avancer le linge d'une étape | |
+| 2 | `RecordWeight` | Saisir le poids, calculer le dépassement, créer le paiement « à payer » | |
+| 2 | `ConfirmDeliveryByCall` | Résultat de l'appel : confirmé, pas de réponse, contesté | |
+| 2 | `ResolveIncident` | Résoudre un problème | |
+| 3 | `ChangeSubscriptionStatus`, `UpdatePlan`, `UpdateRules`… | Gestion et Réglages (avec motif) | |
+
+## Règles transverses (hors Actions)
+
+- Période de forfait : `Subscription::periodAt()` et `usageIn()`.
+- Créneaux proposés : `App\Support\PickupSlots` (même règle à l'affichage et à la validation).
+- Téléphones : `App\Support\Phone::normalize()`, seule fonction de normalisation.

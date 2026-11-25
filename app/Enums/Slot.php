@@ -2,6 +2,9 @@
 
 namespace App\Enums;
 
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+
 enum Slot: string implements HasLabel
 {
     use Labels;
@@ -15,6 +18,17 @@ enum Slot: string implements HasLabel
             self::Morning => 'Matin',
             self::Afternoon => 'Après-midi',
         };
+    }
+
+    /** Heure de début du créneau, à Dakar. */
+    public function startsAt(CarbonInterface $date): CarbonImmutable
+    {
+        $hour = match ($this) {
+            self::Morning => 8,
+            self::Afternoon => 14,
+        };
+
+        return CarbonImmutable::parse($date->toDateString(), config('app.timezone'))->setTime($hour, 0);
     }
 
     public function hours(): string

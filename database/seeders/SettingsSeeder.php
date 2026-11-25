@@ -22,6 +22,8 @@ class SettingsSeeder extends Seeder
             'slot_capacity' => [SettingType::Integer, 20, 'Collectes max. par créneau'],
             'annual_discount_pct' => [SettingType::Integer, 20, 'Réduction annuelle (%)'],
             'return_hours' => [SettingType::Integer, 48, 'Retour du linge (heures)'],
+            'booking_weeks_ahead' => [SettingType::Integer, 2, 'Collectes proposées (semaines à l’avance)'],
+            'booking_cutoff_hours' => [SettingType::Integer, 12, 'Délai minimum avant un créneau (heures)'],
             'payment_number' => [SettingType::String, '221781560156', 'Numéro Wave / Orange Money'],
             'contact_phones' => [SettingType::List, ['221781560156', '221784319595'], 'Téléphones FOTT'],
             'contact_whatsapp' => [SettingType::String, '221781560156', 'WhatsApp FOTT'],

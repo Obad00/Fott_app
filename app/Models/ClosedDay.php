@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PlainDate;
 use Illuminate\Database\Eloquent\Model;
 
 /** Jour sans collecte (ex. Tabaski). */
@@ -11,6 +12,6 @@ class ClosedDay extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date'];
+        return ['date' => PlainDate::class];
     }
 }

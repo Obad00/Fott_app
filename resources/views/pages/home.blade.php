@@ -12,6 +12,7 @@
           <p class="lede">On récupère votre linge chez vous et on le rapporte lavé et repassé sous {{ $returnHours }} h.@if ($fromPrice) Dès {{ money($fromPrice) }} FCFA par mois.@endif</p>
         </section>
         <section class="onb-form" id="abonnement">
+          @include('partials.flash')
           <form method="post" action="/abonnement" class="form" data-signup novalidate>
             @csrf
             <fieldset class="block"><legend><span class="n">1</span>Choisissez votre formule</legend>
@@ -26,21 +27,22 @@
               <p class="hint center">Lavé et repassé · Retour sous {{ $returnHours }} h · Le samedi ou le dimanche</p>
             </fieldset>
             <fieldset class="block"><legend><span class="n">2</span>Vos infos</legend>
-              <div class="field"><label for="f-name">Prénom et nom</label>
-  <input id="f-name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required maxlength="120">
+              <div class="field @error('name') bad @enderror"><label for="f-name">Prénom et nom</label>
+  <input id="f-name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required @error('name') aria-invalid="true" @enderror maxlength="120">
   </div>
-              <div class="field"><label for="f-phone">Téléphone WhatsApp</label>
-  <input id="f-phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="77 123 45 67" autocomplete="tel" inputmode="tel" required maxlength="120">
-  <p class="hint">Le lien de paiement arrive sur ce numéro.</p></div>
-              <fieldset class="tiles cols-3 tiles-sm"><legend>Votre quartier</legend>
+              <div class="field @if ($errors->has('phone') || $errors->has('registered')) bad @endif"><label for="f-phone">Téléphone WhatsApp</label>
+  <input id="f-phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="77 123 45 67" autocomplete="tel" inputmode="tel" required @if ($errors->has('phone') || $errors->has('registered')) aria-invalid="true" @endif maxlength="120">
+  {{-- Écart V1 validé : pas de lien de paiement. --}}
+  <p class="hint">FOTT vous contacte sur ce numéro.</p></div>
+              <fieldset class="tiles cols-3 tiles-sm @error('quartier') bad @enderror"><legend>Votre quartier</legend>
 @foreach ($quartiers as $quartier)
     <label class="tile"><input type="radio" name="quartier" value="{{ $quartier->name }}" @checked(old('quartier') === $quartier->name) @if ($loop->first) required @endif>
     <span><b>{{ $quartier->name }}</b></span></label>
 @endforeach
 </fieldset>
               @if ($mainPhone)<p class="hint">Pas dans la liste ? Appelez le {{ phone_display($mainPhone) }}.</p>@endif
-              <div class="field"><label for="f-address">Adresse et repère</label>
-  <input id="f-address" name="address" type="text" value="{{ old('address') }}" placeholder="Villa 12, près de la pharmacie" required maxlength="200">
+              <div class="field @error('address') bad @enderror"><label for="f-address">Adresse et repère</label>
+  <input id="f-address" name="address" type="text" value="{{ old('address') }}" placeholder="Villa 12, près de la pharmacie" required @error('address') aria-invalid="true" @enderror maxlength="200">
   </div>
               <div class="field geo" data-geo-box>
     <input type="hidden" name="lat" value="{{ old('lat') }}"><input type="hidden" name="lng" value="{{ old('lng') }}">

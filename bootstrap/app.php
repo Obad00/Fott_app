@@ -12,7 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Client non connecté : « Retrouver mon espace ». Client connecté sur une page publique : son espace.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('client', 'client/*') ? '/retrouver' : '/');
+        $middleware->redirectUsersTo('/client');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
