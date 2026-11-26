@@ -43,10 +43,12 @@ rien n'est à réécrire.
 | 2a | `RenewSubscription` | Renouvellement (formule et durée au choix) : lendemain de « payé jusqu'au », ou jour du paiement si terminé | ✅ |
 | 2a | `AuthenticateStaff` | Connexion du bureau (5 échecs / 15 min par numéro, IP large) | ✅ |
 | 2a | `AssignCourier` | Attribuer un livreur (une collecte ou en groupe, passages terminés ignorés) | ✅ |
-| 2 | `AdvanceCycleStep` | Faire avancer le linge d'une étape | |
-| 2 | `RecordWeight` | Saisir le poids, calculer le dépassement, créer le paiement « à payer » | |
-| 2 | `ConfirmDeliveryByCall` | Résultat de l'appel : confirmé, pas de réponse, contesté | |
-| 2 | `ResolveIncident` | Résoudre un problème | |
+| 2b | `RecordWeight` | Pesée → « récupéré » ; dépassement avec accord (paiement a_payer) ou refus (problème ouvert) | ✅ |
+| 2b | `AdvanceCycleStep` | « Étape suivante » (une ligne ou la sélection) ; étape vue obligatoire : un double clic = une étape | ✅ |
+| 2b | `ConfirmDeliveryByCall` | Confirmé → livré ; pas de réponse ; il conteste → problème | ✅ |
+| 2b | `CorrectWeight`, `CorrectCycleStep` | Corrections motivées et journalisées (avant / après) | ✅ |
+| 2b | `ResolveIncident` | Résolution ; refus de dépassement : accepte / seulement le forfait / geste commercial | ✅ |
+| 2b | `RecordOveragePayment` | Encaisser un dépassement | ✅ |
 | 3 | `ChangeSubscriptionStatus`, `UpdatePlan`, `UpdateRules`… | Gestion et Réglages (avec motif) | |
 
 ## Ordre des verrous (règle unique, à respecter dans toute nouvelle Action)
@@ -57,7 +59,8 @@ et, à un même niveau, **par id croissant** :
 1. les **abonnements** du client (`subscriptions`) ;
 2. les **passages** (`cycles`) ;
 3. le **créneau** (`pickup_slots`, ligne créée avant la transaction par `insertOrIgnore`) ;
-4. les **paiements** (`payments`).
+4. les **paiements** (`payments`) ;
+5. les **problèmes** (`incidents`).
 
 On peut sauter un niveau, jamais revenir en arrière (ex. : passage puis abonnement est interdit).
 Les verrous sont les **premières lectures** de la transaction : en REPEATABLE READ (MySQL), une lecture
@@ -71,6 +74,12 @@ jamais verrouillée avec les autres.
 | `AssignCourier` | 2 le passage (en groupe : un à la fois, par id) |
 | `RecordPayment` | 1 l'abonnement payé |
 | `RenewSubscription` | 1 tous les abonnements du client (par id) |
+| `RecordWeight`, `CorrectWeight` | 1 l'abonnement du passage → 2 le passage → 4 ses paiements → 5 ses problèmes (`App\Support\Overage`) |
+| `AdvanceCycleStep` | 2 le passage (en groupe : un à la fois, par id) |
+| `ConfirmDeliveryByCall` | 2 le passage (le problème « contesté » est créé ensuite) |
+| `CorrectCycleStep` | 2 le passage → 4 ses paiements |
+| `ResolveIncident` | 1 l'abonnement (refus) → 2 le passage → 4 paiements → 5 problèmes ; sans passage : 5 le problème |
+| `RecordOveragePayment` | 4 le paiement |
 | `LoginCode::issue` | `login_codes` du numéro seulement |
 | `ExpireSubscriptions`, `ActivateSubscription`, `RegisterClient`, `UpdateClientInfo`, `ReportIncident`, `VerifyLoginCode` | aucun verrou explicite |
 
@@ -81,4 +90,5 @@ Les tests de concurrence MySQL (`--group=mysql`) vérifient les cas sensibles.
 - Période de forfait : `Subscription::periodAt()` et `usageIn()`.
 - Créneaux proposés : `App\Support\PickupSlots` (même règle à l'affichage et à la validation).
 - Page Aujourd'hui du bureau : `App\Support\OfficeToday` (cartes, compteurs, « (N) » du titre).
+- Dépassement : `App\Support\Overage` (une seule règle pour la pesée, la correction et la résolution d'un refus).
 - Téléphones : `App\Support\Phone::normalize()`, seule fonction de normalisation.

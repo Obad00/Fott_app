@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\PlainDate;
 use App\Enums\CallResult;
 use App\Enums\CycleStep;
+use App\Enums\PaymentType;
 use App\Enums\Slot;
 use App\Models\Concerns\HasReference;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +13,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /** Passage (CY-XXXXXX) : collecte du week-end, blanchisserie, retour sous 48 h. */
@@ -24,9 +24,9 @@ class Cycle extends Model
 
     protected $fillable = [
         'client_id', 'subscription_id', 'pickup_date', 'slot', 'courier_id', 'laundry_id',
-        'weight_kg', 'overage_kg', 'overage_price_per_kg', 'overage_accepted', 'overage_accepted_at',
+        'weight_kg', 'weighed_kg', 'overage_kg', 'overage_price_per_kg', 'overage_accepted', 'overage_accepted_at',
         'step', 'picked_up_at', 'at_laundry_at', 'out_for_delivery_at', 'dropped_off_at',
-        'delivered_at', 'cancelled_at', 'cancel_reason', 'call_result', 'called_at', 'called_by',
+        'delivered_at', 'cancelled_at', 'cancel_reason', 'passage_kept', 'call_result', 'called_at', 'called_by',
     ];
 
     protected $attributes = [
@@ -42,6 +42,8 @@ class Cycle extends Model
             'step' => CycleStep::class,
             'call_result' => CallResult::class,
             'weight_kg' => 'integer',
+            'weighed_kg' => 'integer',
+            'passage_kept' => 'boolean',
             'overage_kg' => 'integer',
             'overage_price_per_kg' => 'integer',
             'overage_accepted' => 'boolean',
@@ -86,9 +88,10 @@ class Cycle extends Model
         return $this->hasMany(Incident::class);
     }
 
-    public function overagePayment(): HasOne
+    /** Paiements de dépassement de ce passage (jamais supprimés : « annule » si le dépassement tombe à 0). */
+    public function overagePayments(): HasMany
     {
-        return $this->hasOne(Payment::class);
+        return $this->hasMany(Payment::class)->where('type', PaymentType::Overage);
     }
 
     public function auditLogs(): MorphMany

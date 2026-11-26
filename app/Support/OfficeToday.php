@@ -2,11 +2,15 @@
 
 namespace App\Support;
 
+use App\Enums\CallResult;
 use App\Enums\CycleStep;
+use App\Enums\IncidentStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Enums\SubscriptionStatus;
 use App\Models\Client;
 use App\Models\Cycle;
+use App\Models\Incident;
 use App\Models\LoginCode;
 use App\Models\Payment;
 use App\Models\Subscription;
@@ -75,6 +79,35 @@ class OfficeToday
         return $codes->map(fn (LoginCode $c) => ['code' => $c, 'client' => $clients[$c->phone] ?? null]);
     }
 
+    /** @return Collection<int, Incident> problèmes ouverts, du plus ancien au plus récent */
+    public function incidents(): Collection
+    {
+        return Incident::with(['client', 'cycle'])
+            ->where('status', IncidentStatus::Open)
+            ->orderBy('created_at')->orderBy('id')
+            ->get();
+    }
+
+    /** @return Collection<int, Cycle> livraisons à confirmer par appel (« Il conteste » sort de la carte) */
+    public function toConfirm(): Collection
+    {
+        return Cycle::with('client')
+            ->where('step', CycleStep::DroppedOff)
+            ->where(fn ($q) => $q->whereNull('call_result')->orWhere('call_result', '!=', CallResult::Disputed))
+            ->orderBy('dropped_off_at')->orderBy('id')
+            ->get();
+    }
+
+    /** @return Collection<int, Payment> dépassements à encaisser */
+    public function overages(): Collection
+    {
+        return Payment::with(['client', 'cycle'])
+            ->where('type', PaymentType::Overage)
+            ->where('status', PaymentStatus::Due)
+            ->orderBy('created_at')->orderBy('id')
+            ->get();
+    }
+
     /** @return Collection<int, Payment> paiements reçus aujourd'hui (bloc « Payés aujourd'hui ») */
     public function paidToday(): Collection
     {
@@ -110,13 +143,17 @@ class OfficeToday
     {
         $data = [
             'codes' => $this->loginCodes(),
+            'incidents' => $this->incidents(),
+            'toConfirm' => $this->toConfirm(),
+            'overages' => $this->overages(),
             'unpaid' => $this->unpaid(),
             'renewals' => $this->renewals(),
             'toAssign' => $this->toAssign(),
             'paidToday' => $this->paidToday(),
             'kpis' => $this->kpis(),
         ];
-        $data['todo'] = $data['codes']->count() + $data['unpaid']->count() + $data['renewals']->count() + $data['toAssign']->count();
+        $data['todo'] = $data['codes']->count() + $data['incidents']->count() + $data['toConfirm']->count()
+            + $data['unpaid']->count() + $data['overages']->count() + $data['renewals']->count() + $data['toAssign']->count();
 
         return $data;
     }
@@ -126,6 +163,9 @@ class OfficeToday
     {
         return substr(sha1(json_encode([
             $data['codes']->map(fn ($c) => $c['code']->id)->all(),
+            $data['incidents']->pluck('id')->all(),
+            $data['toConfirm']->map(fn ($c) => $c->id.':'.$c->called_at?->timestamp)->all(),
+            $data['overages']->map(fn ($p) => $p->id.':'.$p->amount)->all(),
             $data['unpaid']->pluck('id')->all(),
             $data['renewals']->pluck('id')->all(),
             $data['toAssign']->pluck('id')->all(),

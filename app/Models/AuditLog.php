@@ -35,6 +35,23 @@ class AuditLog extends Model
         return $this->morphTo(__FUNCTION__, 'actor_type', 'actor_id');
     }
 
+    /** Nom de l'acteur pour l'affichage (« Système » si aucun). */
+    public function actorName(): string
+    {
+        static $cache = [];
+        if ($this->actor_type === ActorType::System || ! $this->actor_id) {
+            return 'Système';
+        }
+        $key = $this->actor_type->value.':'.$this->actor_id;
+
+        return $cache[$key] ??= (match ($this->actor_type) {
+            ActorType::Client => Client::find($this->actor_id)?->name,
+            ActorType::Courier => Courier::find($this->actor_id)?->name,
+            ActorType::Staff => Staff::find($this->actor_id)?->name,
+            default => null,
+        }) ?? $this->actor_type->label();
+    }
+
     /**
      * Écrit une ligne. $actor : un Client, un Courier, un Staff, ou null pour le système.
      *

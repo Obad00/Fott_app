@@ -151,9 +151,11 @@ class Subscription extends Model
     public function usageIn(Period $period): array
     {
         $row = $this->cycles()
-            ->where('step', '!=', CycleStep::Cancelled)
             ->whereBetween('pickup_date', [$period->start->toDateString(), $period->end->toDateString()])
-            ->selectRaw('count(*) as n, coalesce(sum(weight_kg), 0) as kg')
+            // Passages : non annulés, ou annulés après récupération sans « rendre le passage ».
+            // Kilos : jamais ceux d'un passage annulé.
+            ->selectRaw('sum(case when step <> ? or passage_kept = ? then 1 else 0 end) as n', [CycleStep::Cancelled->value, true])
+            ->selectRaw('coalesce(sum(case when step <> ? then weight_kg else 0 end), 0) as kg', [CycleStep::Cancelled->value])
             ->toBase()
             ->first();
 

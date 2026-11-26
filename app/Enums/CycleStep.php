@@ -25,9 +25,33 @@ enum CycleStep: string implements HasLabel
             self::PickedUp => 'Linge récupéré',
             self::AtLaundry => 'Au lavage',
             self::OutForDelivery => 'En route',
-            self::DroppedOff => 'Déposé, à confirmer',
+            self::DroppedOff => 'Livré, à confirmer',
             self::Delivered => 'Livré',
             self::Cancelled => 'Annulé',
+        };
+    }
+
+    /** Icône (composant x-icon) et pastille du bureau (maquette bur_suivi). */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Planned => 'calendar',
+            self::PickedUp => 'bag',
+            self::AtLaundry => 'washer',
+            self::OutForDelivery => 'truck',
+            self::DroppedOff => 'phone',
+            self::Delivered => 'check',
+            self::Cancelled => 'alert',
+        };
+    }
+
+    public function pill(): string
+    {
+        return match ($this) {
+            self::DroppedOff => 'pill-warn',
+            self::Delivered => 'pill-ok',
+            self::Cancelled => 'pill-muted',
+            default => 'pill-info',
         };
     }
 

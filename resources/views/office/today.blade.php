@@ -18,7 +18,7 @@
 @section('content')
       @include('partials.flash')
       <div class="page-head"><div><p class="eyebrow">{{ Dates::long(now()) }}</p><h1>Aujourd’hui</h1></div>
-        <div class="kpis"><div class="kpi"><b>{{ $kpis['subscribers'] }}</b><span>Abonnés</span></div><div class="kpi"><b>{{ $kpis['inProgress'] }}</b><span>Linge en cours</span></div><div class="kpi"><b>{{ $kpis['weekend'] }}</b><span>Collectes ce week-end</span></div></div></div>
+        <div class="kpis"><div class="kpi"><b>{{ $kpis['subscribers'] }}</b><span>Abonnés</span></div><a class="kpi" href="/coord/suivi"><b>{{ $kpis['inProgress'] }}</b><span>Linge en cours</span></a><a class="kpi" href="/coord/suivi?etape=planifie"><b>{{ $kpis['weekend'] }}</b><span>Collectes ce week-end</span></a></div></div>
 
 @if ($codes->isNotEmpty())
       <section class="card todo" id="codes"><h2><x-icon name="chat" /> Codes de connexion <span class="count">{{ $codes->count() }}</span></h2>
@@ -28,6 +28,23 @@
           <div class="what"><b>{{ trim(chunk_split((string) $code->codeForStaff(auth('staff')->user()), 3, ' ')) }}</b><small>valable jusqu’à {{ Dates::time($code->expires_at) }}</small></div>
           <div class="acts"><a class="btn btn-sm btn-soft" href="{{ phone_tel($code->phone) }}"><x-icon name="phone" :size="18" /> Appeler</a></div></li>@endforeach</ul>
       </section>
+@endif
+
+@if ($incidents->isNotEmpty())
+      <section class="card todo" id="problemes"><h2><x-icon name="alert" /> Problèmes signalés <span class="count">{{ $incidents->count() }}</span></h2><ul class="rows">@foreach ($incidents as $incident)<li class="row">
+        <div class="who"><b>{{ $incident->category->label() }}</b><small>{{ $incident->client?->name }} · signalé par {{ $incident->reported_by_type === \App\Enums\ActorType::Client ? 'le client' : 'le bureau' }} · {{ Dates::when($incident->created_at) }}@if ($incident->description) · {{ $incident->description }}@endif</small></div>
+        <div class="what"><div class="inl">@if ($incident->client)<a class="btn btn-sm btn-soft" href="{{ phone_tel($incident->client->phone) }}"><x-icon name="phone" :size="18" /> Client</a>@endif @if ($incident->cycle_id)<a class="btn btn-sm btn-soft" href="/coord/cycle/{{ $incident->cycle_id }}">Passage</a>@endif</div></div>
+        <div class="acts"><form method="post" action="/coord/incident/{{ $incident->id }}/resoudre" class="inl">@csrf
+          @if ($incident->category === \App\Enums\IncidentCategory::Refused && $incident->cycle_id)<select name="choice" required aria-label="Suite donnée au dépassement"><option value="">Que décide-t-on ?</option>@foreach (\App\Actions\ResolveIncident::CHOICES as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select>@endif
+          <input name="resolution" placeholder="Ce qui a été fait" required aria-label="Résolution"><button class="btn btn-sm btn-primary" type="submit">Résolu</button></form></div></li>@endforeach</ul></section>
+@endif
+
+@if ($toConfirm->isNotEmpty())
+      <section class="card todo" id="a-confirmer"><h2><x-icon name="phone" /> Livraisons à confirmer par appel <span class="count">{{ $toConfirm->count() }}</span></h2><ul class="rows">@foreach ($toConfirm as $cycle)<li class="row">
+        <div class="who"><b>{{ $cycle->client->name }}</b><small>Déposé {{ Dates::when($cycle->dropped_off_at ?? $cycle->updated_at) }}@if ($cycle->call_result === \App\Enums\CallResult::NoAnswer) · pas de réponse {{ Dates::when($cycle->called_at) }}, rappeler @endif</small></div>
+        <div class="what"><a class="btn btn-sm btn-soft" href="{{ phone_tel($cycle->client->phone) }}"><x-icon name="phone" :size="18" /> {{ $cycle->client->phone_display }}</a></div>
+        <div class="acts"><form method="post" action="/coord/cycle/{{ $cycle->id }}/appel" class="inl">@csrf
+          <button class="btn btn-sm btn-primary" name="outcome" value="confirme" type="submit">Confirmé</button><button class="btn btn-sm btn-ghost" name="outcome" value="pas_de_reponse" type="submit">Pas de réponse</button><button class="btn btn-sm btn-bad" name="outcome" value="conteste" type="submit">Il conteste</button></form></div></li>@endforeach</ul></section>
 @endif
 
 @if ($unpaid->isNotEmpty() || $paidToday->isNotEmpty())
@@ -51,6 +68,18 @@
           <div class="acts"><span class="pill pill-ok"><x-icon name="check" :size="16" />Vérifié par {{ \Illuminate\Support\Str::before($p->verifier?->name ?? 'le bureau', ' ') }}</span></div></li>@endforeach</ul>
   @endif
       </section>
+@endif
+
+@if ($overages->isNotEmpty())
+      <section class="card todo" id="depassements"><h2><x-icon name="scale" /> Dépassements à encaisser <span class="count">{{ $overages->count() }}</span></h2><ul class="rows">@foreach ($overages as $p)<li class="row">
+        <div class="who"><b>{{ $p->client->name }}</b><small>{{ $p->client->phone_display }} · <a href="/coord/cycle/{{ $p->cycle_id }}">{{ $p->cycle?->reference }}</a> · {{ $p->cycle?->overage_kg }} kg en plus</small></div>
+        <div class="what"><b>{{ money($p->amount) }} FCFA</b><small>dépassement · {{ Dates::daysAgo($p->created_at) }}</small></div>
+        <div class="acts"><a class="btn btn-sm btn-soft" href="{{ phone_tel($p->client->phone) }}"><x-icon name="phone" :size="18" /> Appeler</a>
+          <form method="post" action="/coord/paiement/{{ $p->id }}/recu" class="inl">@csrf
+            <input name="amount" value="{{ $p->amount }}" inputmode="numeric" required aria-label="Montant reçu (FCFA)">
+            <select name="method" required aria-label="Moyen de paiement">@foreach ($methods as $m)<option value="{{ $m->value }}">{{ $m->label() }}</option>@endforeach</select>
+            <input name="reference" placeholder="Réf. (facultatif)" aria-label="Référence du paiement" maxlength="80">
+            <button class="btn btn-sm btn-primary" type="submit"><x-icon name="check" :size="18" /> Reçu</button></form></div></li>@endforeach</ul></section>
 @endif
 
 @if ($renewals->isNotEmpty())

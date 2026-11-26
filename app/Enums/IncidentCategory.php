@@ -13,6 +13,7 @@ enum IncidentCategory: string implements HasLabel
     case AddressNotFound = 'adresse_introuvable';
     case NotReady = 'linge_pas_pret';
     case Other = 'autre';
+    case ContestedDelivery = 'livraison_contestee'; // « Il conteste » à l'appel de confirmation (LOT 2b)
 
     public function label(): string
     {
@@ -24,6 +25,7 @@ enum IncidentCategory: string implements HasLabel
             self::AddressNotFound => 'Adresse introuvable',
             self::NotReady => 'Linge pas prêt',
             self::Other => 'Autre',
+            self::ContestedDelivery => 'Livraison contestée',
         };
     }
 }

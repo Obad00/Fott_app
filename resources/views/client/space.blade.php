@@ -24,7 +24,17 @@
       <p class="wa-line"><x-icon name="chat" :size="20" /><span>FOTT vous contacte au <b>{{ $client->phone_display }}</b> pour finaliser le paiement.</span></p>
       @if ($subscription->preferred_method)<p class="howto">Vous avez choisi <b>{{ $subscription->preferred_method->label() }}</b>. Cet écran se met à jour tout seul dès que FOTT a reçu votre paiement.</p>@endif
     </section>
-@elseif (in_array($subscription?->status, [SubscriptionStatus::Expired, SubscriptionStatus::Paused, SubscriptionStatus::Cancelled, null], true))
+@endif
+@foreach ($overdue as $p)
+      {{-- Dépassement à payer (maquette cli_recupere, adaptée V1 : FOTT contacte le client). --}}
+      <section class="card pay-card">
+      <p class="eyebrow">À payer</p>
+      <h2>Payez <span class="amount">{{ money($p->amount) }} FCFA</span></h2>
+      <p class="muted">Dépassement de forfait · {{ $p->cycle?->overage_kg }} kg</p>
+      <p class="wa-line"><x-icon name="chat" :size="20" /><span>FOTT vous contacte au <b>{{ $client->phone_display }}</b> pour finaliser le paiement.</span></p>
+    </section>
+@endforeach
+@if (in_array($subscription?->status, [SubscriptionStatus::Expired, SubscriptionStatus::Paused, SubscriptionStatus::Cancelled, null], true))
       <section class="card state"><x-icon name="alert" :size="28" /><div>
         @if ($subscription?->status === SubscriptionStatus::Paused)<h2>Abonnement en pause</h2><p>Les collectes reprendront quand FOTT relancera votre abonnement.</p>
         @elseif ($subscription?->status === SubscriptionStatus::Expired)<h2>Abonnement terminé</h2><p>Votre abonnement est arrivé à son terme. FOTT vous contacte pour le renouveler.</p>

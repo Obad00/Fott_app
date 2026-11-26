@@ -6,6 +6,8 @@ use App\Actions\ReportIncident;
 use App\Actions\UpdateClientInfo;
 use App\Enums\CycleStep;
 use App\Enums\IncidentCategory;
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Enums\SubscriptionStatus;
 use App\Http\Requests\ClientInfoRequest;
 use App\Models\Client;
@@ -50,6 +52,8 @@ class ClientSpaceController extends Controller
             'canRequest' => $client->activeSubscriptions()->exists()
                 && ! $open->contains(fn ($c) => $c->step === CycleStep::Planned),
             'paidUntil' => $client->paidUntil(),
+            'overdue' => $client->payments()->with('cycle')
+                ->where('type', PaymentType::Overage)->where('status', PaymentStatus::Due)->orderBy('id')->get(),
             'period' => $period,
             'usage' => $period ? $subscription->usageIn($period) : null,
             'quartiers' => Quartier::served()->get(),
