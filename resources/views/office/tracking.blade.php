@@ -25,10 +25,10 @@
       <div class="table"><table><thead><tr><th></th><th>Client</th><th>Collecte</th><th>Étape</th><th>Livreur</th><th>Poids</th><th></th></tr></thead><tbody>
       @foreach ($cycles as $cycle)<tr>
         <td>@if (in_array($cycle->step, [CycleStep::PickedUp, CycleStep::AtLaundry, CycleStep::OutForDelivery], true))<input type="checkbox" form="grp" name="items[{{ $cycle->id }}]" value="{{ $cycle->step->value }}" aria-label="Sélectionner {{ $cycle->reference }}">@endif</td>
-        <td><a href="/coord/cycle/{{ $cycle->id }}"><b>{{ $cycle->client->name }}</b></a><small>{{ $cycle->client->quartier?->name }} · {{ $cycle->reference }}</small></td>
+        <td><a href="/coord/client/{{ $cycle->client_id }}"><b>{{ $cycle->client->name }}</b></a><small>{{ $cycle->client->quartier?->name }} · {{ $cycle->reference }}</small></td>
         <td data-label="Collecte">{{ Dates::short($cycle->pickup_date) }}<small>{{ $cycle->slot->label() }}</small></td>
         <td data-label="Étape"><span class="pill {{ $cycle->step->pill() }}"><x-icon :name="$cycle->step->icon()" :size="16" />{{ $cycle->step->label() }}</span></td>
-        <td data-label="Livreur">@if ($cycle->step->isOpen())<form method="post" action="/coord/cycle/{{ $cycle->id }}/livreur" class="inl">@csrf<select name="livreur_id" required aria-label="Livreur"><option value="">Choisir le livreur</option>@foreach ($couriers as $c)<option value="{{ $c->id }}" @selected($cycle->courier_id === $c->id)>{{ $c->name }}</option>@endforeach</select><button class="btn btn-sm btn-dark" type="submit">OK</button></form>@else{{ $cycle->courier?->name ?? '—' }}@endif</td>
+        <td data-label="Livreur">@if ($cycle->step->isOpen())@include('office._courier_select')@else{{ $cycle->courier?->name ?? '—' }}@endif</td>
         <td data-label="Poids">@if ($cycle->step === CycleStep::Planned)@include('office._weigh', ['action' => '/coord/cycle/'.$cycle->id.'/pesee', 'value' => null, 'withReason' => false])@else{{ $cycle->weight_kg !== null ? $cycle->weight_kg.' kg' : '—' }}@endif</td>
         <td>@if (in_array($cycle->step, [CycleStep::PickedUp, CycleStep::AtLaundry, CycleStep::OutForDelivery], true))<form method="post" action="/coord/cycle/{{ $cycle->id }}/etape" class="inl">@csrf<input type="hidden" name="from" value="{{ $cycle->step->value }}"><button class="btn btn-sm btn-soft" type="submit">Étape suivante</button></form>@endif <a href="/coord/cycle/{{ $cycle->id }}">Détail</a></td></tr>@endforeach
       </tbody></table></div>

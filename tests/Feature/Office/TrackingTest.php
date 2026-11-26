@@ -331,6 +331,6 @@ class TrackingTest extends TestCase
         $this->get('/coord/suivi')->assertOk()->assertSee('Prevue Client')->assertSee('Lavage Client')->assertSee('Peser')->assertSee('Étape suivante pour la sélection');
         $this->get('/coord/suivi?etape=planifie')->assertSee('Prevue Client')->assertDontSee('Lavage Client');
         $this->get('/coord/suivi?etape=nimporte')->assertSessionHasErrors('etape');
-        $this->get('/coord')->assertSee('<nav class="snav" aria-label="Menu"><a href="/coord" class="on">Aujourd’hui</a><a href="/coord/suivi" class="">Suivi</a></nav>', false);
+        $this->get('/coord/suivi')->assertSee('<a href="/coord/suivi" class="on">Suivi</a>', false);
     }
 }

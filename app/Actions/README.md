@@ -49,7 +49,11 @@ rien n'est à réécrire.
 | 2b | `CorrectWeight`, `CorrectCycleStep` | Corrections motivées et journalisées (avant / après) | ✅ |
 | 2b | `ResolveIncident` | Résolution ; refus de dépassement : accepte / seulement le forfait / geste commercial | ✅ |
 | 2b | `RecordOveragePayment` | Encaisser un dépassement | ✅ |
-| 3 | `ChangeSubscriptionStatus`, `UpdatePlan`, `UpdateRules`… | Gestion et Réglages (avec motif) | |
+| 3 | `ChangeSubscriptionStatus` | Pause, reprise, résiliation, classer sans suite (motif) | ✅ |
+| 3 | `CorrectSubscriptionEnd` | Corriger « payé jusqu'au » (motif, sans chevauchement) | ✅ |
+| 3 | `ManageCourier` | Ajouter, désactiver (motif), réactiver un livreur | ✅ |
+| 3 | `ManageSettings` | Formules, règles, quartiers, blanchisseries, jours sans collecte | ✅ |
+| 3 | `ManageTeam` | Comptes du bureau ; dernier administrateur protégé | ✅ |
 
 ## Ordre des verrous (règle unique, à respecter dans toute nouvelle Action)
 
@@ -80,6 +84,10 @@ jamais verrouillée avec les autres.
 | `CorrectCycleStep` | 2 le passage → 4 ses paiements |
 | `ResolveIncident` | 1 l'abonnement (refus) → 2 le passage → 4 paiements → 5 problèmes ; sans passage : 5 le problème |
 | `RecordOveragePayment` | 4 le paiement |
+| `ChangeSubscriptionStatus` | 1 l'abonnement |
+| `CorrectSubscriptionEnd` | 1 tous les abonnements du client (par id) |
+| `ManageTeam::update` | `staff` (table à part) : administrateurs actifs par id, puis la personne modifiée |
+| `ManageCourier`, `ManageSettings` | aucun verrou explicite (une ligne de réglage à la fois) |
 | `LoginCode::issue` | `login_codes` du numéro seulement |
 | `ExpireSubscriptions`, `ActivateSubscription`, `RegisterClient`, `UpdateClientInfo`, `ReportIncident`, `VerifyLoginCode` | aucun verrou explicite |
 

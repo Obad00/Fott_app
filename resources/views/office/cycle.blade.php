@@ -14,15 +14,15 @@
 @section('content')
       @include('partials.flash')
       <a class="backlink" href="/coord/suivi"><x-icon name="back" :size="18" /> Suivi</a>
-      <div class="page-head"><div><p class="eyebrow">{{ $cycle->reference }}</p><h1>{{ $cycle->client->name }}</h1></div><span class="pill {{ $cycle->step->pill() }}"><x-icon :name="$cycle->step->icon()" :size="16" />{{ $cycle->step->label() }}</span></div>
+      <div class="page-head"><div><p class="eyebrow">{{ $cycle->reference }}</p><h1><a href="/coord/client/{{ $cycle->client_id }}">{{ $cycle->client->name }}</a></h1></div><span class="pill {{ $cycle->step->pill() }}"><x-icon :name="$cycle->step->icon()" :size="16" />{{ $cycle->step->label() }}</span></div>
       <div class="cols"><div>
         <section class="card"><h2>Infos</h2>
-          <p><x-icon name="phone" :size="18" /> <a href="{{ phone_tel($cycle->client->phone) }}">{{ $cycle->client->phone_display }}</a>@if (Route::has('coord.client')) · <a href="/coord/client/{{ $cycle->client_id }}">Fiche client</a>@endif</p>
+          <p><x-icon name="phone" :size="18" /> <a href="{{ phone_tel($cycle->client->phone) }}">{{ $cycle->client->phone_display }}</a> · <a href="/coord/client/{{ $cycle->client_id }}">Fiche client</a></p>
           <p><x-icon name="pin" :size="18" /> {{ $cycle->client->address }}, {{ $cycle->client->quartier?->name }}@if ($cycle->client->lat) · position GPS enregistrée @endif</p>
           <p><x-icon name="calendar" :size="18" /> Collecte {{ Dates::long($cycle->pickup_date) }}, {{ $cycle->slot->hours() }}</p>
           <p><x-icon name="scale" :size="18" /> Poids : <b>{{ $cycle->weight_kg !== null ? $cycle->weight_kg.' kg' : '—' }}</b>@if ($cycle->weighed_kg !== null && $cycle->weighed_kg !== $cycle->weight_kg) (pesé {{ $cycle->weighed_kg }} kg)@endif · forfait {{ $cycle->subscription->plan->name }} ({{ $cycle->subscription->quota_kg }} kg)</p>
           @if ($cycle->laundry)<p><x-icon name="washer" :size="18" /> {{ $cycle->laundry->name }}</p>@endif
-          <p><x-icon name="truck" :size="18" /> Livreur : @if ($cycle->step->isOpen())<form method="post" action="/coord/cycle/{{ $cycle->id }}/livreur" class="inl">@csrf<select name="livreur_id" required aria-label="Livreur"><option value="">Choisir le livreur</option>@foreach ($couriers as $c)<option value="{{ $c->id }}" @selected($cycle->courier_id === $c->id)>{{ $c->name }}</option>@endforeach</select><button class="btn btn-sm btn-dark" type="submit">OK</button></form>@else{{ $cycle->courier?->name ?? '—' }}@endif</p>
+          <p><x-icon name="truck" :size="18" /> Livreur : @if ($cycle->step->isOpen())@include('office._courier_select')@else{{ $cycle->courier?->name ?? '—' }}@endif</p>
         </section>
 @if ($cycle->step === CycleStep::Planned)
         <section class="card"><h2>Peser le linge</h2><p class="fine">Reste {{ $remaining }} kg dans le forfait de la période. Au-delà : {{ money($cycle->overage_price_per_kg ?? app(\App\Support\Settings::class)->int('overage_price_per_kg', 1000)) }} FCFA le kilo, avec l’accord du client.</p>

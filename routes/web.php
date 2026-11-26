@@ -4,10 +4,14 @@ use App\Http\Controllers\ClientSpaceController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\Office\AssignmentController;
+use App\Http\Controllers\Office\ClientController;
+use App\Http\Controllers\Office\CourierController;
 use App\Http\Controllers\Office\CycleController;
 use App\Http\Controllers\Office\IncidentController;
+use App\Http\Controllers\Office\JournalController;
 use App\Http\Controllers\Office\OveragePaymentController;
 use App\Http\Controllers\Office\PaymentController;
+use App\Http\Controllers\Office\SettingsController;
 use App\Http\Controllers\Office\TodayController;
 use App\Http\Controllers\Office\TrackingController;
 use App\Http\Controllers\PickupController;
@@ -45,7 +49,7 @@ Route::middleware(['guest:staff', 'noindex'])->group(function () {
 });
 
 // Bureau : Administrateur et Coordinateur (Réglages et équipe : manage-settings, LOT 3)
-Route::middleware(['auth:staff', 'staff.active', 'can:use-office', 'noindex'])->prefix('coord')->group(function () {
+Route::middleware(['auth:staff', 'auth.session', 'staff.active', 'can:use-office', 'noindex'])->prefix('coord')->group(function () {
     Route::get('/', [TodayController::class, 'show']);
     Route::get('/etat', [TodayController::class, 'state']);
     Route::post('/client/{client}/paiement', [PaymentController::class, 'store'])->whereNumber('client');
@@ -63,4 +67,28 @@ Route::middleware(['auth:staff', 'staff.active', 'can:use-office', 'noindex'])->
     Route::post('/cycle/{cycle}/appel', [CycleController::class, 'call'])->whereNumber('cycle');
     Route::post('/incident/{incident}/resoudre', [IncidentController::class, 'resolve'])->whereNumber('incident');
     Route::post('/paiement/{payment}/recu', [OveragePaymentController::class, 'store'])->whereNumber('payment');
+
+    // LOT 3 : clients, livreurs, journal
+    Route::get('/clients', [ClientController::class, 'index']);
+    Route::get('/client/{client}', [ClientController::class, 'show'])->whereNumber('client')->name('coord.client');
+    Route::post('/abonnement/{subscription}/statut', [ClientController::class, 'changeStatus'])->whereNumber('subscription');
+    Route::post('/abonnement/{subscription}/fin', [ClientController::class, 'correctEnd'])->whereNumber('subscription');
+    Route::get('/livreurs', [CourierController::class, 'index']);
+    Route::post('/livreurs', [CourierController::class, 'store']);
+    Route::post('/livreur/{courier}/statut', [CourierController::class, 'status'])->whereNumber('courier');
+    Route::get('/journal', [JournalController::class, 'index']);
+
+    // LOT 3 : Réglages et équipe — Administrateur seulement
+    Route::middleware('can:manage-settings')->prefix('reglages')->group(function () {
+        Route::get('/', [SettingsController::class, 'show']);
+        Route::post('/formule/{plan}', [SettingsController::class, 'plan'])->whereNumber('plan');
+        Route::post('/regles', [SettingsController::class, 'rules']);
+        Route::post('/quartier', [SettingsController::class, 'quartier']);
+        Route::post('/blanchisserie', [SettingsController::class, 'laundry']);
+        Route::post('/blanchisserie/{laundry}', [SettingsController::class, 'laundry'])->whereNumber('laundry');
+        Route::post('/jour', [SettingsController::class, 'closedDay']);
+        Route::post('/jour/{closedDay}/supprimer', [SettingsController::class, 'removeClosedDay'])->whereNumber('closedDay');
+        Route::post('/equipe', [SettingsController::class, 'teamCreate']);
+        Route::post('/equipe/{staff}', [SettingsController::class, 'teamUpdate'])->whereNumber('staff');
+    });
 });
