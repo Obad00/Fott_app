@@ -5,6 +5,9 @@ return [
     // Mot de passe des comptes bureau créés par DemoSeeder (local uniquement).
     'demo_staff_password' => env('DEMO_STAFF_PASSWORD'),
 
+    // Proxy ou CDN de l'hébergeur devant l'application (IP séparées par des virgules, ou *). Vide = aucun.
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     // « Retrouver mon espace » : code à 6 chiffres.
     'login_code' => [
         'ttl_minutes' => 15,

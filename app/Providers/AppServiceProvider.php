@@ -15,6 +15,7 @@ use App\Models\Quartier;
 use App\Models\Setting;
 use App\Models\Staff;
 use App\Models\Subscription;
+use App\Support\ProductionHardening;
 use App\Support\Settings;
 use App\Support\Throttle;
 use Carbon\Carbon;
@@ -37,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Carbon::setLocale('fr');
+
+        // Production : debug coupé, https, cookies sécurisés (voir App\Support\ProductionHardening).
+        ProductionHardening::apply($this->app);
 
         // En local et en test : erreur sur chargement paresseux (N+1), attribut inconnu ou non fillable.
         Model::shouldBeStrict(! $this->app->isProduction());

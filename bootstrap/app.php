@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveStaff;
+use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         // Déjà connecté sur une page d'accueil : son espace.
         $middleware->redirectUsersTo(fn (Request $request) => $request->is('bureau') ? '/coord' : '/client');
+        // Production : http → https (301) et HSTS. Proxy de l'hébergeur : TRUSTED_PROXIES (config/fott.php).
+        $middleware->prepend(ForceHttps::class);
         $middleware->alias([
             'staff.active' => EnsureActiveStaff::class,
             'noindex' => NoIndex::class,
