@@ -4,8 +4,11 @@ namespace Tests\Feature\Office;
 
 use App\Actions\RequestLoginCode;
 use App\Actions\RequestPickup;
+use App\Enums\SettingType;
 use App\Enums\Slot;
+use App\Models\Laundry;
 use App\Models\LoginCode;
+use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\FottFixtures;
@@ -116,5 +119,25 @@ class TodayTest extends TestCase
             'Inscrit Hier', 'inscrit il y a 1 jour',
             'Inscrit Aujourdhui', 'inscrit aujourd’hui',
         ]);
+    }
+
+    public function test_admin_is_warned_while_fott_numbers_or_laundry_are_missing(): void
+    {
+        $settings = app(Settings::class);
+        $settings->set('contact_phones', [], SettingType::List);
+        $settings->set('payment_number', '', SettingType::String);
+        Laundry::query()->update(['active' => false]);
+
+        $this->asStaff($this->coordinator());
+        $this->get('/coord')->assertDontSee('Réglages à compléter');
+
+        $this->asStaff($this->admin());
+        $this->get('/coord')->assertSee('Réglages à compléter : téléphones FOTT, numéro Wave / Orange Money, une blanchisserie active.')
+            ->assertSee('<a href="/coord/reglages">Ouvrir les Réglages</a>', false);
+
+        $settings->set('contact_phones', ['221781560156'], SettingType::List);
+        $settings->set('payment_number', '221781560156', SettingType::String);
+        Laundry::query()->update(['active' => true]);
+        $this->get('/coord')->assertDontSee('Réglages à compléter');
     }
 }

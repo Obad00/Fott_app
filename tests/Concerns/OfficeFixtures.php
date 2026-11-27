@@ -20,6 +20,8 @@ trait OfficeFixtures
     protected function asStaff(?Staff $staff = null): Staff
     {
         $staff ??= $this->coordinator();
+        // Comme une vraie connexion : l'empreinte de mot de passe d'un compte précédent (auth.session) est oubliée.
+        $this->app['session']->forget('password_hash_staff');
         $this->actingAs($staff, 'staff');
 
         return $staff;

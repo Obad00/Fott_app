@@ -23,6 +23,7 @@ class TodayController extends Controller
             'renewOffers' => self::renewOffers(),
             'methods' => PaymentMethod::cases(),
             'liveVersion' => $today->fingerprint($data),
+            'missingSetup' => auth('staff')->user()->can('manage-settings') ? $today->missingSetup() : [],
         ]);
     }
 

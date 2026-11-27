@@ -4,18 +4,18 @@ namespace Tests\Feature;
 
 use App\Models\Plan;
 use App\Models\Quartier;
-use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\FottFixtures;
 use Tests\TestCase;
 
 class HomePageTest extends TestCase
 {
-    use RefreshDatabase;
+    use FottFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(SettingsSeeder::class);
+        $this->seedSettings();
     }
 
     public function test_home_shows_the_signup_form_from_the_database(): void

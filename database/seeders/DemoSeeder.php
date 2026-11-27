@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Enums\Periodicity;
+use App\Enums\SettingType;
 use App\Enums\Slot;
 use App\Enums\StaffRole;
 use App\Enums\SubscriptionStatus;
@@ -15,11 +16,13 @@ use App\Models\AuditLog;
 use App\Models\Client;
 use App\Models\Courier;
 use App\Models\Cycle;
+use App\Models\Laundry;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Quartier;
 use App\Models\Staff;
 use App\Models\Subscription;
+use App\Support\Settings;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -40,6 +43,20 @@ class DemoSeeder extends Seeder
         }
         if (mb_strlen($password) < 10) {
             throw new RuntimeException('DemoSeeder arrêté : DEMO_STAFF_PASSWORD fait moins de 10 caractères. Allongez-le dans .env.');
+        }
+
+        // Numéros et blanchisserie FICTIFS pour la démo locale (SettingsSeeder n'en crée aucun).
+        $settings = app(Settings::class);
+        if (! $settings->get('contact_phones')) {
+            $settings->set('contact_phones', ['221770000090', '221770000091'], SettingType::List);
+        }
+        foreach (['contact_whatsapp', 'payment_number'] as $key) {
+            if (! $settings->get($key)) {
+                $settings->set($key, '221770000090', SettingType::String);
+            }
+        }
+        if (! Laundry::exists()) {
+            Laundry::create(['name' => 'Blanchisserie Démo (fictive)', 'phone' => '770000092', 'address' => 'Adresse fictive, Dakar', 'active' => true]);
         }
 
         // Bureau

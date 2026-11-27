@@ -34,7 +34,7 @@
       <p class="wa-line"><x-icon name="chat" :size="20" /><span>FOTT vous contacte au <b>{{ $client->phone_display }}</b> pour finaliser le paiement.</span></p>
     </section>
 @endforeach
-@if (in_array($subscription?->status, [SubscriptionStatus::Expired, SubscriptionStatus::Paused, SubscriptionStatus::Cancelled, null], true))
+@if (in_array($subscription?->status, [SubscriptionStatus::Expired, SubscriptionStatus::Paused, SubscriptionStatus::Cancelled, SubscriptionStatus::NoFollowUp, null], true))
       <section class="card state"><x-icon name="alert" :size="28" /><div>
         @if ($subscription?->status === SubscriptionStatus::Paused)<h2>Abonnement en pause</h2><p>Les collectes reprendront quand FOTT relancera votre abonnement.</p>
         @elseif ($subscription?->status === SubscriptionStatus::Expired)<h2>Abonnement terminé</h2><p>Votre abonnement est arrivé à son terme. FOTT vous contacte pour le renouveler.</p>

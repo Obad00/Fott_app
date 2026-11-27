@@ -3,15 +3,16 @@
 namespace Database\Seeders;
 
 use App\Enums\SettingType;
-use App\Models\Laundry;
 use App\Models\Plan;
 use App\Models\Quartier;
 use App\Support\Settings;
 use Illuminate\Database\Seeder;
 
 /**
- * Réglages de départ (valeurs de la maquette). Peut tourner en production pour l'installation :
- * il ne crée que ce qui manque et ne modifie pas ce que l'administrateur a déjà changé.
+ * Réglages de départ, utilisables en production : il ne crée que ce qui manque et ne modifie jamais
+ * ce que l'administrateur a déjà changé. AUCUNE donnée fictive : pas de blanchisserie, pas de numéro
+ * de la maquette (numéros FOTT et blanchisserie : à saisir dans Réglages ; la page Aujourd'hui de
+ * l'administrateur le rappelle tant qu'ils manquent). Formules, règles et quartiers = valeurs de départ.
  */
 class SettingsSeeder extends Seeder
 {
@@ -24,9 +25,9 @@ class SettingsSeeder extends Seeder
             'return_hours' => [SettingType::Integer, 48, 'Retour du linge (heures)'],
             'booking_weeks_ahead' => [SettingType::Integer, 2, 'Collectes proposées (semaines à l’avance)'],
             'booking_cutoff_hours' => [SettingType::Integer, 12, 'Délai minimum avant un créneau (heures)'],
-            'payment_number' => [SettingType::String, '221781560156', 'Numéro Wave / Orange Money'],
-            'contact_phones' => [SettingType::List, ['221781560156', '221784319595'], 'Téléphones FOTT'],
-            'contact_whatsapp' => [SettingType::String, '221781560156', 'WhatsApp FOTT'],
+            'payment_number' => [SettingType::String, '', 'Numéro Wave / Orange Money'],
+            'contact_phones' => [SettingType::List, [], 'Téléphones FOTT'],
+            'contact_whatsapp' => [SettingType::String, '', 'WhatsApp FOTT'],
         ];
         $existing = $settings->all();
         foreach ($rules as $key => [$type, $value, $label]) {
@@ -54,11 +55,5 @@ class SettingsSeeder extends Seeder
         foreach (['Almadies', 'Mamelles', 'Mermoz', 'Ngor', 'Ouakam', 'Yoff'] as $name) {
             Quartier::firstOrCreate(['name' => $name], ['served' => true]);
         }
-
-        Laundry::firstOrCreate(['name' => 'Blanchisserie Teranga'], [
-            'phone' => '770000009',
-            'address' => 'Route de Ouakam, Dakar',
-            'active' => true,
-        ]);
     }
 }

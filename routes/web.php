@@ -72,7 +72,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active', 'can:use-office
     Route::get('/clients', [ClientController::class, 'index']);
     Route::get('/client/{client}', [ClientController::class, 'show'])->whereNumber('client')->name('coord.client');
     Route::post('/abonnement/{subscription}/statut', [ClientController::class, 'changeStatus'])->whereNumber('subscription');
-    Route::post('/abonnement/{subscription}/fin', [ClientController::class, 'correctEnd'])->whereNumber('subscription');
+    Route::post('/abonnement/{subscription}/fin', [ClientController::class, 'correctEnd'])->whereNumber('subscription')->middleware('can:manage-settings');
     Route::get('/livreurs', [CourierController::class, 'index']);
     Route::post('/livreurs', [CourierController::class, 'store']);
     Route::post('/livreur/{courier}/statut', [CourierController::class, 'status'])->whereNumber('courier');

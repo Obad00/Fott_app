@@ -5,6 +5,7 @@
         \App\Enums\SubscriptionStatus::Paused => ['pill-info', 'En pause'],
         \App\Enums\SubscriptionStatus::Expired => ['pill-muted', 'Terminé'],
         \App\Enums\SubscriptionStatus::Cancelled => ['pill-muted', 'Résilié'],
+        \App\Enums\SubscriptionStatus::NoFollowUp => ['pill-muted', 'Sans suite'],
         default => ['pill-muted', '—'],
     };
 @endphp

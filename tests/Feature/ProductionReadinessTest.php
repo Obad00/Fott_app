@@ -85,7 +85,10 @@ class ProductionReadinessTest extends TestCase
 
         $this->get('http://localhost/bureau?x=1')->assertStatus(301)->assertRedirect('https://localhost/bureau?x=1');
 
-        $res = $this->get('https://localhost/bureau')->assertOk()->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+        // HSTS : 1 semaine par défaut (HSTS_MAX_AGE), réglable.
+        $res = $this->get('https://localhost/bureau')->assertOk()->assertHeader('Strict-Transport-Security', 'max-age=604800');
+        config(['fott.hsts_max_age' => 31536000]);
+        $this->get('https://localhost/')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
         $cookies = collect($res->headers->getCookies());
         $this->assertNotEmpty($cookies);
         foreach ($cookies as $cookie) {
@@ -105,6 +108,8 @@ class ProductionReadinessTest extends TestCase
 
         $this->assertStringContainsString("APP_DEBUG=false\n", $template);
         $this->assertStringContainsString("APP_ENV=production\n", $template);
+        $this->assertStringContainsString("LOG_CHANNEL=daily\nLOG_DAILY_DAYS=14\n", $template);
+        $this->assertStringContainsString("HSTS_MAX_AGE=604800\n", $template);
         foreach (['APP_KEY', 'DB_PASSWORD', 'DEMO_STAFF_PASSWORD'] as $key) {
             $this->assertMatchesRegularExpression('/^'.$key.'=$/m', $template, $key.' doit être vide');
         }

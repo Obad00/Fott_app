@@ -11,6 +11,7 @@ use App\Enums\SubscriptionStatus;
 use App\Models\Client;
 use App\Models\Cycle;
 use App\Models\Incident;
+use App\Models\Laundry;
 use App\Models\LoginCode;
 use App\Models\Payment;
 use App\Models\Subscription;
@@ -116,6 +117,31 @@ class OfficeToday
             ->where('paid_at', '>=', CarbonImmutable::today())
             ->orderByDesc('paid_at')
             ->get();
+    }
+
+    /**
+     * Réglages indispensables encore vides (numéros FOTT, blanchisserie active). Affiché à l'Administrateur.
+     *
+     * @return list<string>
+     */
+    public function missingSetup(): array
+    {
+        $settings = app(Settings::class);
+        $missing = [];
+        if (! $settings->get('contact_phones')) {
+            $missing[] = 'téléphones FOTT';
+        }
+        if (! $settings->get('contact_whatsapp')) {
+            $missing[] = 'WhatsApp FOTT';
+        }
+        if (! $settings->get('payment_number')) {
+            $missing[] = 'numéro Wave / Orange Money';
+        }
+        if (! Laundry::active()->exists()) {
+            $missing[] = 'une blanchisserie active';
+        }
+
+        return $missing;
     }
 
     /** @return array{subscribers: int, inProgress: int, weekend: int} */

@@ -19,7 +19,7 @@ class ForceHttps
         }
 
         $response = $next($request);
-        $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+        $response->headers->set('Strict-Transport-Security', 'max-age='.(int) config('fott.hsts_max_age', 604800));
 
         return $response;
     }

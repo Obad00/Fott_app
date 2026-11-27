@@ -11,6 +11,7 @@ enum SubscriptionStatus: string implements HasLabel
     case Paused = 'en_pause';
     case Cancelled = 'resilie';
     case Expired = 'expire';
+    case NoFollowUp = 'sans_suite'; // inscrit classé sans suite (jamais payé), distinct de « resilie »
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum SubscriptionStatus: string implements HasLabel
             self::Paused => 'En pause',
             self::Cancelled => 'Résilié',
             self::Expired => 'Expiré',
+            self::NoFollowUp => 'Sans suite',
         };
     }
 }

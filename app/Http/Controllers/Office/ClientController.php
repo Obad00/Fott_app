@@ -76,7 +76,7 @@ class ClientController extends Controller
     {
         $request->validate(['status' => ['required', Rule::in(array_keys(ChangeSubscriptionStatus::ACTIONS))], 'reason' => ['required', 'string', 'max:300']],
             ['status.*' => 'Choisissez une action.', 'reason.required' => 'Le motif est obligatoire.']);
-        $action->handle($request->user('staff'), $subscription, $request->string('status')->toString(), $request->string('reason')->toString());
+        $action->handle($request->user('staff'), $subscription, $request->string('status')->toString(), $request->string('reason')->toString(), $request->boolean('cancel_planned'));
 
         return back()->with('status', 'C’est enregistré.');
     }

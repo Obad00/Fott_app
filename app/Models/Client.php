@@ -48,13 +48,13 @@ class Client extends Authenticatable
     }
 
     /**
-     * Dernier abonnement non résilié (à payer, actif, en pause ou expiré). Pour l'écran, préférer
+     * Dernier abonnement ni résilié ni classé sans suite (à payer, actif, en pause ou expiré). Pour l'écran, préférer
      * displaySubscription() : avec un renouvellement anticipé, le dernier créé commence plus tard.
      */
     public function currentSubscription(): HasOne
     {
         return $this->hasOne(Subscription::class)
-            ->ofMany(['id' => 'max'], fn ($q) => $q->where('status', '!=', SubscriptionStatus::Cancelled));
+            ->ofMany(['id' => 'max'], fn ($q) => $q->whereNotIn('status', [SubscriptionStatus::Cancelled, SubscriptionStatus::NoFollowUp]));
     }
 
     /** Abonnements actifs, du plus ancien au plus récent (un renouvellement anticipé en ajoute un qui commence plus tard). */

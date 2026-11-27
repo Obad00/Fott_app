@@ -4,10 +4,13 @@ namespace Tests\Concerns;
 
 use App\Actions\ActivateSubscription;
 use App\Enums\Periodicity;
+use App\Enums\SettingType;
 use App\Models\Client;
+use App\Models\Laundry;
 use App\Models\Plan;
 use App\Models\Quartier;
 use App\Models\Subscription;
+use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Database\Seeders\SettingsSeeder;
 
@@ -23,9 +26,18 @@ trait FottFixtures
         return $now;
     }
 
+    /**
+     * Réglages de départ (SettingsSeeder, sans numéro ni blanchisserie) + valeurs de TEST :
+     * numéros FOTT et Blanchisserie Teranga, comme dans la maquette.
+     */
     protected function seedSettings(): void
     {
         $this->seed(SettingsSeeder::class);
+        $settings = app(Settings::class);
+        $settings->set('contact_phones', ['221781560156', '221784319595'], SettingType::List);
+        $settings->set('contact_whatsapp', '221781560156', SettingType::String);
+        $settings->set('payment_number', '221781560156', SettingType::String);
+        Laundry::create(['name' => 'Blanchisserie Teranga', 'phone' => '770000009', 'address' => 'Route de Ouakam, Dakar', 'active' => true]);
     }
 
     protected function essential(): Plan

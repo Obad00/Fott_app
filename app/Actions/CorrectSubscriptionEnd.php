@@ -35,7 +35,7 @@ class CorrectSubscriptionEnd
             if ($endsOn->lt($subscription->starts_on)) {
                 throw ValidationException::withMessages(['ends_on' => 'La fin ne peut pas être avant le début ('.Dates::short($subscription->starts_on).').']);
             }
-            $next = $subs->filter(fn ($s) => $s->id !== $subscription->id && $s->status !== SubscriptionStatus::Cancelled
+            $next = $subs->filter(fn ($s) => $s->id !== $subscription->id && ! in_array($s->status, [SubscriptionStatus::Cancelled, SubscriptionStatus::NoFollowUp], true)
                 && $s->starts_on && $s->starts_on->gt($subscription->starts_on))->sortBy('starts_on')->first();
             if ($next && $endsOn->gte($next->starts_on)) {
                 throw ValidationException::withMessages(['ends_on' => 'La fin doit être avant le début de l’abonnement suivant ('.Dates::short($next->starts_on).').']);

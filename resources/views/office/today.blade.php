@@ -18,6 +18,7 @@
 @section('content')
       @include('partials.flash')
       <div class="page-head"><div><p class="eyebrow">{{ Dates::long(now()) }}</p><h1>Aujourd’hui</h1></div>
+        @if ($missingSetup)<div class="note warn" id="reglages-a-completer"><x-icon name="alert" /><p>Réglages à compléter : {{ implode(', ', $missingSetup) }}. <a href="/coord/reglages">Ouvrir les Réglages</a></p></div>@endif
         <div class="kpis"><a class="kpi" href="/coord/clients"><b>{{ $kpis['subscribers'] }}</b><span>Abonnés</span></a><a class="kpi" href="/coord/suivi"><b>{{ $kpis['inProgress'] }}</b><span>Linge en cours</span></a><a class="kpi" href="/coord/suivi?etape=planifie"><b>{{ $kpis['weekend'] }}</b><span>Collectes ce week-end</span></a></div></div>
 
 @if ($codes->isNotEmpty())

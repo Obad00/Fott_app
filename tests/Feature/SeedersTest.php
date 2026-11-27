@@ -30,7 +30,11 @@ class SeedersTest extends TestCase
         $this->assertSame([20, 60, 120], Plan::onSale()->pluck('quota_kg')->all());
         $this->assertSame([16000, 48000, 92000], Plan::onSale()->pluck('monthly_price')->all());
         $this->assertSame(6, Quartier::served()->count());
-        $this->assertTrue(Laundry::where('name', 'Blanchisserie Teranga')->exists());
+        // Aucune donnée fictive : ni blanchisserie, ni numéro de la maquette.
+        $this->assertSame(0, Laundry::count());
+        $this->assertSame([], $settings->get('contact_phones'));
+        $this->assertSame('', $settings->get('contact_whatsapp'));
+        $this->assertSame('', $settings->get('payment_number'));
         $this->assertSame(1000, $settings->get('overage_price_per_kg'));
         $this->assertSame(20, $settings->get('slot_capacity'));
         $this->assertSame(48, $settings->get('return_hours'));

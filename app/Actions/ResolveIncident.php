@@ -18,8 +18,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Résoudre un problème signalé (résolution obligatoire, journalisée).
- * - Refus de dépassement : 3 choix. « accepte » (paiement a_payer créé) ; « forfait » (poids retenu =
- *   kilos restants, surplus rendu, dépassement 0) ; « geste » (geste commercial, dépassement 0, motif).
+ * - Refus de dépassement (ou de sa hausse) : 3 choix, sur la part refusée seulement.
+ *   « accepte » (l'accord couvre tout le dépassement, paiement a_payer pour la différence) ;
+ *   « forfait » (poids retenu = forfait restant + kilos déjà acceptés, surplus refusé rendu) ;
+ *   « geste » (geste commercial : la part refusée est offerte, motif obligatoire).
  * - Livraison contestée : le passage passe à « livré ».
  *
  * Verrous (règle commune) : 1) l'abonnement du passage (refus), 2) le passage, 4) ses paiements ;
@@ -92,16 +94,18 @@ class ResolveIncident
         }
 
         $over = $cycle->overage_kg;
+        $acceptedKg = min($over, $cycle->overage_accepted_kg);
+        $refused = $over - $acceptedKg;
         $payments = Payment::where('cycle_id', $cycle->id)->where('type', PaymentType::Overage)->orderBy('id')->lockForUpdate()->get();
 
         if ($choice === 'forfait') {
-            // Poids retenu = kilos restants ; le surplus est rendu au client sans être lavé.
-            $cycle->update(['weight_kg' => max(0, $weighed - $over), 'overage_kg' => 0, 'overage_accepted' => false]);
-            AuditLog::record('Seulement le forfait', $staff, $cycle, $reason, ['pesé' => $weighed, 'retenu' => $cycle->weight_kg, 'surplus_rendu' => $over]);
+            // Poids retenu = forfait restant + kilos déjà acceptés ; le surplus refusé est rendu sans être lavé.
+            $cycle->update(['weight_kg' => max(0, $weighed - $refused), 'overage_kg' => $acceptedKg, 'overage_accepted' => $acceptedKg > 0 ? true : null]);
+            AuditLog::record('Seulement le forfait', $staff, $cycle, $reason, ['pesé' => $weighed, 'retenu' => $cycle->weight_kg, 'surplus_rendu' => $refused]);
         } else {
-            $cycle->update(['overage_kg' => 0, 'overage_accepted' => null]);
-            AuditLog::record('Geste commercial', $staff, $cycle, $reason, ['dépassement_offert_kg' => $over]);
+            $cycle->update(['overage_kg' => $acceptedKg, 'overage_accepted' => $acceptedKg > 0 ? true : null]);
+            AuditLog::record('Geste commercial', $staff, $cycle, $reason, ['dépassement_offert_kg' => $refused]);
         }
-        $this->overage->setDue($staff, $cycle, $payments, 0);
+        $this->overage->setDue($staff, $cycle, $payments, Overage::due($cycle));
     }
 }

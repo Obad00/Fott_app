@@ -22,10 +22,13 @@ use Illuminate\Validation\ValidationException;
  *
  * Dépassement = poids pesé − kilos restants de la période du passage (autres passages non annulés).
  * Prix du kilo figé sur le passage à la première pesée (overage_price_per_kg).
- * - accord du client : paiement « depassement » à « a_payer » (montant ajusté tant qu'il n'est pas reçu) ;
- * - refus : pas de paiement, problème « refus » ouvert (le lavage est bloqué tant qu'il est ouvert) ;
- * - plus de dépassement : paiements « a_payer » → « annule », refus ouvert résolu automatiquement.
- * Un paiement déjà « recu » n'est jamais modifié ni remboursé : l'écart est journalisé et affiché au bureau.
+ * L'accord du client porte sur un MONTANT : overage_accepted_kg = kilos en plus acceptés.
+ * - Dépassement qui augmente au-delà de l'accord : la réponse du client est redemandée pour la différence.
+ *   Il accepte → l'accord passe au nouveau dépassement ; il refuse → problème « refus » (lavage bloqué).
+ * - Dépassement qui baisse ou reste égal : l'accord est conservé.
+ * Montant dû = min(dépassement, kilos acceptés) × prix. Ce qui est déjà « recu » est déduit : il ne reste
+ * « a_payer » que la différence (paiement complémentaire, même si le premier est déjà reçu). Trop reçu : rien
+ * n'est remboursé automatiquement, l'écart est journalisé et affiché. Un paiement n'est jamais supprimé.
  *
  * À appeler DANS une transaction où l'abonnement (niveau 1) puis le passage (niveau 2) sont déjà verrouillés.
  * Elle verrouille ensuite les paiements du passage (niveau 4) puis ses problèmes (niveau 5).
@@ -51,21 +54,26 @@ class Overage
     }
 
     /**
-     * Applique un poids pesé. $accepted : réponse du client si dépassement (null = pas encore demandée).
+     * Applique un poids pesé. $answer : réponse du client pour la part du dépassement non encore acceptée
+     * (null = pas encore demandée).
      *
-     * @return array{over: int, price: int} kilos en plus et prix du kilo figé
+     * @return array{over: int, price: int, accepted_kg: int}
      */
-    public function apply(Staff $staff, Subscription $subscription, Cycle $cycle, int $weighed, ?bool $accepted, bool $closeRefusal = true): array
+    public function apply(Staff $staff, Subscription $subscription, Cycle $cycle, int $weighed, ?bool $answer, bool $closeRefusal = true): array
     {
         $price = $cycle->overage_price_per_kg ?? $this->settings->int('overage_price_per_kg', 1000);
         $over = max(0, $weighed - $this->remainingKg($subscription, $cycle));
+        $acceptedKg = (int) $cycle->overage_accepted_kg;
+        $extra = $over - $acceptedKg;
 
-        // Une correction garde l'accord déjà donné ; sinon, il faut la réponse du client.
-        if ($over > 0 && $accepted === null) {
-            $accepted = $cycle->overage_accepted === true ? true : null;
+        if ($extra > 0 && $answer === null) {
+            throw ValidationException::withMessages(['accord' => $acceptedKg === 0
+                ? 'Dépassement de '.$over.' kg ('.Money::fcfa($over * $price).') : indiquez la réponse du client.'
+                : 'Le dépassement passe à '.$over.' kg, soit '.$extra.' kg de plus que l’accord du client ('.$acceptedKg.' kg). Indiquez sa réponse pour la différence ('.Money::fcfa($extra * $price).').']);
         }
-        if ($over > 0 && $accepted === null) {
-            throw ValidationException::withMessages(['accord' => 'Dépassement de '.$over.' kg ('.Money::fcfa($over * $price).') : indiquez la réponse du client.']);
+        $refusedExtra = $extra > 0 && $answer === false;
+        if ($extra > 0 && $answer === true) {
+            $acceptedKg = $over;
         }
 
         $cycle->fill([
@@ -73,99 +81,97 @@ class Overage
             'weight_kg' => $weighed,
             'overage_price_per_kg' => $price,
             'overage_kg' => $over,
-            'overage_accepted' => $over > 0 ? $accepted : null,
-            'overage_accepted_at' => $over > 0 && $accepted ? ($cycle->overage_accepted_at ?? now()) : null,
+            'overage_accepted_kg' => $acceptedKg,
+            'overage_accepted' => $over > 0 ? ! $refusedExtra : null,
+            'overage_accepted_at' => $acceptedKg > 0 ? ($extra > 0 && $answer === true ? now() : $cycle->overage_accepted_at ?? now()) : null,
         ])->save();
 
         $payments = Payment::where('cycle_id', $cycle->id)->where('type', PaymentType::Overage)->orderBy('id')->lockForUpdate()->get();
+        $this->setDue($staff, $cycle, $payments, min($over, $acceptedKg) * $price);
 
-        if ($over > 0 && $accepted) {
-            $this->setDue($staff, $cycle, $payments, $over * $price);
-            if ($closeRefusal) {
-                $this->resolveRefusal($staff, $cycle, 'Le client accepte le dépassement.');
-            }
-        } else {
-            $this->setDue($staff, $cycle, $payments, 0);
-            if ($over > 0) {
-                $this->openRefusal($staff, $cycle, $over, $price);
-            } else {
-                $this->resolveRefusal($staff, $cycle, 'Plus de dépassement après pesée ou correction du poids.');
-            }
+        if ($refusedExtra) {
+            $this->openRefusal($staff, $cycle, $extra, $price, $acceptedKg);
+        } elseif ($closeRefusal) {
+            $this->resolveRefusal($staff, $cycle, match (true) {
+                $over === 0 => 'Plus de dépassement après pesée ou correction du poids.',
+                $extra > 0 && $answer === true => 'Le client accepte le dépassement.',
+                default => 'Dépassement ramené dans la limite de l’accord du client ('.$acceptedKg.' kg).',
+            });
         }
 
-        return ['over' => $over, 'price' => $price];
+        return ['over' => $over, 'price' => $price, 'accepted_kg' => $acceptedKg];
     }
 
     /**
-     * Fixe le montant dû pour le dépassement. Paiement « a_payer » : ajusté, ou « annule » à 0.
-     * Paiement déjà « recu » : jamais touché ; l'écart éventuel est journalisé.
+     * Fixe le montant total dû pour le dépassement. Ce qui est déjà « recu » est déduit ; il reste au plus
+     * UN paiement « a_payer » pour la différence (ajusté ou créé), les autres passent à « annule ».
+     * Trop reçu : écart journalisé, rien n'est remboursé.
      *
      * @param  Collection<int, Payment>  $payments  déjà verrouillés
      */
     public function setDue(Staff $staff, Cycle $cycle, $payments, int $due): void
     {
         $received = (int) $payments->where('status', PaymentStatus::Received)->sum('amount');
-        $pending = $payments->where('status', PaymentStatus::Due);
+        $pending = $payments->where('status', PaymentStatus::Due)->values();
+        $target = $due - $received;
 
-        if ($received > 0) {
-            foreach ($pending as $p) {
+        if ($target < 0) {
+            AuditLog::record('Écart sur dépassement', $staff, $cycle, 'Rien n’est remboursé automatiquement', ['reçu' => $received, 'dû' => $due]);
+            $target = 0;
+        }
+
+        $keep = $target > 0 ? $pending->first() : null;
+        foreach ($pending as $p) {
+            if (! $keep || $p->id !== $keep->id) {
                 $p->update(['status' => PaymentStatus::Cancelled]);
-                AuditLog::record('Dépassement annulé', $staff, $p, 'Un paiement a déjà été reçu');
+                AuditLog::record('Dépassement annulé', $staff, $p, $target === 0 ? 'Plus rien à payer pour ce dépassement' : 'Remplacé');
             }
-            if ($received !== $due) {
-                AuditLog::record('Écart sur dépassement', $staff, $cycle, 'Rien n’est remboursé automatiquement', ['reçu' => $received, 'dû' => $due]);
+        }
+
+        if ($keep) {
+            if ($keep->amount !== $target) {
+                $before = $keep->amount;
+                $keep->update(['amount' => $target]);
+                AuditLog::record('Dépassement ajusté', $staff, $keep, null, ['avant' => $before, 'après' => $target]);
             }
 
             return;
         }
 
-        if ($due === 0) {
-            foreach ($pending as $p) {
-                $p->update(['status' => PaymentStatus::Cancelled]);
-                AuditLog::record('Dépassement annulé', $staff, $p, 'Dépassement tombé à 0');
-            }
-
-            return;
+        if ($target > 0) {
+            $payment = Payment::create([
+                'client_id' => $cycle->client_id,
+                'subscription_id' => $cycle->subscription_id,
+                'cycle_id' => $cycle->id,
+                'type' => PaymentType::Overage,
+                'amount' => $target,
+                'status' => PaymentStatus::Due,
+            ]);
+            AuditLog::record($received > 0 ? 'Dépassement complémentaire facturé' : 'Dépassement facturé', $staff, $payment,
+                'Accord du client', ['kg_acceptés' => $cycle->overage_accepted_kg, 'prix_kg' => $cycle->overage_price_per_kg, 'déjà_reçu' => $received]);
         }
-
-        $current = $pending->first();
-        if ($current) {
-            if ($current->amount !== $due) {
-                $before = $current->amount;
-                $current->update(['amount' => $due]);
-                AuditLog::record('Dépassement ajusté', $staff, $current, null, ['avant' => $before, 'après' => $due]);
-            }
-            foreach ($pending->slice(1) as $extra) {
-                $extra->update(['status' => PaymentStatus::Cancelled]);
-            }
-
-            return;
-        }
-
-        $payment = Payment::create([
-            'client_id' => $cycle->client_id,
-            'subscription_id' => $cycle->subscription_id,
-            'cycle_id' => $cycle->id,
-            'type' => PaymentType::Overage,
-            'amount' => $due,
-            'status' => PaymentStatus::Due,
-        ]);
-        AuditLog::record('Dépassement facturé', $staff, $payment, 'Accord du client', ['kg' => $cycle->overage_kg, 'prix_kg' => $cycle->overage_price_per_kg]);
     }
 
-    /** Écart entre ce qui a été reçu et ce qui est dû (positif : trop reçu). Null s'il n'y a rien à signaler. */
+    /** Montant dû pour le dépassement : kilos acceptés (au plus le dépassement) × prix figé. */
+    public static function due(Cycle $cycle): int
+    {
+        return min($cycle->overage_kg, $cycle->overage_accepted_kg) * (int) $cycle->overage_price_per_kg;
+    }
+
+    /** Écart entre ce qui est reçu ou à payer et ce qui est dû (positif : trop reçu). Null s'il n'y a rien à signaler. */
     public static function gap(Cycle $cycle, $payments): ?int
     {
         $received = (int) $payments->where('status', PaymentStatus::Received)->sum('amount');
         if ($received === 0) {
             return null;
         }
-        $due = $cycle->overage_accepted ? $cycle->overageAmount() : 0;
+        $pending = (int) $payments->where('status', PaymentStatus::Due)->sum('amount');
+        $gap = $received + $pending - self::due($cycle);
 
-        return $received !== $due ? $received - $due : null;
+        return $gap !== 0 ? $gap : null;
     }
 
-    private function openRefusal(Staff $staff, Cycle $cycle, int $over, int $price): void
+    private function openRefusal(Staff $staff, Cycle $cycle, int $extra, int $price, int $acceptedKg): void
     {
         $open = Incident::where('cycle_id', $cycle->id)->where('category', IncidentCategory::Refused)
             ->where('status', IncidentStatus::Open)->orderBy('id')->lockForUpdate()->first();
@@ -176,11 +182,13 @@ class Overage
             'cycle_id' => $cycle->id,
             'client_id' => $cycle->client_id,
             'category' => IncidentCategory::Refused,
-            'description' => 'Dépassement refusé : '.$over.' kg ('.Money::fcfa($over * $price).').',
+            'description' => $acceptedKg > 0
+                ? 'Hausse du dépassement refusée : '.$extra.' kg de plus ('.Money::fcfa($extra * $price).'), accord limité à '.$acceptedKg.' kg.'
+                : 'Dépassement refusé : '.$extra.' kg ('.Money::fcfa($extra * $price).').',
             'reported_by_type' => ActorType::Staff,
             'reported_by_id' => $staff->id,
         ]);
-        AuditLog::record('Dépassement refusé', $staff, $incident, 'Réponse du client', ['kg' => $over]);
+        AuditLog::record('Dépassement refusé', $staff, $incident, 'Réponse du client', ['kg_refusés' => $extra, 'kg_acceptés' => $acceptedKg]);
     }
 
     private function resolveRefusal(Staff $staff, Cycle $cycle, string $resolution): void

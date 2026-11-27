@@ -24,7 +24,7 @@ class Cycle extends Model
 
     protected $fillable = [
         'client_id', 'subscription_id', 'pickup_date', 'slot', 'courier_id', 'laundry_id',
-        'weight_kg', 'weighed_kg', 'overage_kg', 'overage_price_per_kg', 'overage_accepted', 'overage_accepted_at',
+        'weight_kg', 'weighed_kg', 'overage_kg', 'overage_price_per_kg', 'overage_accepted', 'overage_accepted_kg', 'overage_accepted_at',
         'step', 'picked_up_at', 'at_laundry_at', 'out_for_delivery_at', 'dropped_off_at',
         'delivered_at', 'cancelled_at', 'cancel_reason', 'passage_kept', 'call_result', 'called_at', 'called_by',
     ];
@@ -32,6 +32,7 @@ class Cycle extends Model
     protected $attributes = [
         'step' => 'planifie',
         'overage_kg' => 0,
+        'overage_accepted_kg' => 0,
     ];
 
     protected function casts(): array
@@ -47,6 +48,7 @@ class Cycle extends Model
             'overage_kg' => 'integer',
             'overage_price_per_kg' => 'integer',
             'overage_accepted' => 'boolean',
+            'overage_accepted_kg' => 'integer',
             'overage_accepted_at' => 'datetime',
             'picked_up_at' => 'datetime',
             'at_laundry_at' => 'datetime',

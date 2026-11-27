@@ -5,6 +5,9 @@ return [
     // Mot de passe des comptes bureau créés par DemoSeeder (local uniquement).
     'demo_staff_password' => env('DEMO_STAFF_PASSWORD'),
 
+    // HSTS (production) : durée en secondes. 1 semaine au départ ; 31536000 (1 an) après un mois sans incident de certificat.
+    'hsts_max_age' => (int) env('HSTS_MAX_AGE', 604800),
+
     // Proxy ou CDN de l'hébergeur devant l'application (IP séparées par des virgules, ou *). Vide = aucun.
     'trusted_proxies' => env('TRUSTED_PROXIES'),
 

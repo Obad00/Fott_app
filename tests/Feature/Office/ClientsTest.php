@@ -4,6 +4,7 @@ namespace Tests\Feature\Office;
 
 use App\Actions\RequestLoginCode;
 use App\Actions\RequestPickup;
+use App\Enums\CycleStep;
 use App\Enums\Slot;
 use App\Enums\SubscriptionStatus;
 use App\Models\AuditLog;
@@ -58,7 +59,7 @@ class ClientsTest extends TestCase
     {
         $client = $this->activeClient('2026-11-25');
         $sub = $client->subscriptions()->sole();
-        $staff = $this->asStaff();
+        $staff = $this->asStaff($this->admin()); // « Corriger la date de fin » : Administrateur seulement
 
         $this->post("/coord/abonnement/{$sub->id}/statut", ['status' => 'pause'])->assertSessionHasErrors('reason');
         $this->post("/coord/abonnement/{$sub->id}/statut", ['status' => 'pause', 'reason' => 'Voyage'])->assertSessionHasNoErrors();
@@ -85,7 +86,7 @@ class ClientsTest extends TestCase
     public function test_end_date_cannot_overlap_the_next_subscription(): void
     {
         $client = $this->activeClient('2026-11-18');
-        $this->asStaff();
+        $this->asStaff($this->admin());
         $this->post("/coord/client/{$client->id}/paiement", ['offer' => $this->essential()->id.'|mensuel', 'amount' => 16000, 'method' => 'wave']);
         $first = Subscription::orderBy('id')->first();
 
@@ -104,7 +105,11 @@ class ClientsTest extends TestCase
         $this->post('/coord/abonnement/'.$unpaid->subscriptions()->sole()->id.'/statut', ['status' => 'sans_suite', 'reason' => 'Ne répond plus'])->assertSessionHasNoErrors();
         $this->post('/coord/abonnement/'.$active->subscriptions()->sole()->id.'/statut', ['status' => 'resilier', 'reason' => 'Déménagement'])->assertSessionHasNoErrors();
 
-        $this->assertSame(SubscriptionStatus::Cancelled, $unpaid->subscriptions()->sole()->status);
+        $this->assertSame(SubscriptionStatus::NoFollowUp, $unpaid->subscriptions()->sole()->status);
+        $this->get('/coord/clients?vue=tous')->assertSee('Sans suite');
+        $this->get('/coord/clients?vue=impaye')->assertDontSee('Sans Suite');
+        $this->actingAs($unpaid, 'client')->get('/client')->assertSee('Pas d’abonnement en cours')->assertDontSee('Payez');
+        $this->asStaff();
         $this->assertSame(SubscriptionStatus::Cancelled, $active->subscriptions()->sole()->status);
         $this->assertTrue(AuditLog::where('action', 'Classé sans suite')->where('reason', 'Ne répond plus')->exists());
         $this->get('/coord')->assertDontSee('Sans Suite')->assertSee('<title>Aujourd’hui · FOTT</title>', false);
@@ -121,5 +126,61 @@ class ClientsTest extends TestCase
         $this->from("/coord/client/{$client->id}")->post("/coord/client/{$client->id}/paiement", ['subscription_id' => $client->subscriptions()->sole()->id, 'amount' => 16000, 'method' => 'especes'])->assertSessionHasNoErrors();
         $this->assertSame(SubscriptionStatus::Active, $client->subscriptions()->sole()->status);
         $this->get("/coord/client/{$client->id}")->assertSee('name="offer"', false);
+    }
+
+    public function test_pause_cancels_planned_pickups_when_the_box_is_checked(): void
+    {
+        $client = $this->activeClient('2026-11-25');
+        $sub = $client->subscriptions()->sole();
+        $cycle = app(RequestPickup::class)->handle($client, CarbonImmutable::parse('2026-11-28'), Slot::Morning);
+        $this->asStaff();
+
+        $this->get("/coord/client/{$client->id}")->assertSee('En cas de pause, collectes prévues : '.$cycle->reference)
+            ->assertSee('<input type="checkbox" name="cancel_planned" value="1" checked> Annuler ces collectes (passages rendus)', false);
+        $this->post("/coord/abonnement/{$sub->id}/statut", ['status' => 'pause', 'reason' => 'Voyage', 'cancel_planned' => 1])->assertSessionHasNoErrors();
+
+        $cycle->refresh();
+        $this->assertSame([CycleStep::Cancelled, false], [$cycle->step, $cycle->passage_kept]);
+        $this->assertSame(0, $sub->usageIn($sub->periodAt(CarbonImmutable::parse('2026-11-28')))['cycles'], 'passage rendu');
+        $this->assertTrue(AuditLog::where('action', 'Collecte annulée')->where('reason', 'Abonnement mis en pause (passage rendu)')->exists());
+    }
+
+    public function test_pause_can_keep_planned_pickups_when_unchecked(): void
+    {
+        $client = $this->activeClient('2026-11-25');
+        $sub = $client->subscriptions()->sole();
+        $cycle = app(RequestPickup::class)->handle($client, CarbonImmutable::parse('2026-11-28'), Slot::Morning);
+        $this->asStaff();
+
+        $this->post("/coord/abonnement/{$sub->id}/statut", ['status' => 'pause', 'reason' => 'Voyage'])->assertSessionHasNoErrors();
+
+        $this->assertSame(CycleStep::Planned, $cycle->fresh()->step);
+        $this->assertSame(['collectes' => [$cycle->reference]], AuditLog::where('action', 'Collectes conservées malgré la pause')->sole()->data);
+    }
+
+    public function test_correcting_the_end_date_is_for_admins_only(): void
+    {
+        $sub = $this->activeClient('2026-11-25')->subscriptions()->sole();
+        $client = $sub->client;
+
+        $this->asStaff($this->coordinator());
+        $this->post("/coord/abonnement/{$sub->id}/fin", ['ends_on' => '2027-01-07', 'reason' => 'Pause'])->assertForbidden();
+        $this->get("/coord/client/{$client->id}")->assertDontSee('Corriger la date de fin');
+        $this->assertSame('2026-12-24', $sub->fresh()->ends_on->toDateString());
+
+        $this->asStaff($this->admin());
+        $this->get("/coord/client/{$client->id}")->assertSee('Corriger la date de fin');
+        $this->post("/coord/abonnement/{$sub->id}/fin", ['ends_on' => '2027-01-07', 'reason' => 'Pause'])->assertSessionHasNoErrors();
+    }
+
+    public function test_a_client_closed_without_follow_up_can_subscribe_again_from_the_fiche(): void
+    {
+        $client = $this->unpaidClient();
+        $this->asStaff();
+        $this->post('/coord/abonnement/'.$client->subscriptions()->sole()->id.'/statut', ['status' => 'sans_suite', 'reason' => 'Injoignable']);
+
+        $this->get("/coord/client/{$client->id}")->assertSee('Sans suite')->assertSee('name="offer"', false);
+        $this->post("/coord/client/{$client->id}/paiement", ['offer' => $this->essential()->id.'|mensuel', 'amount' => 16000, 'method' => 'wave'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-25', $client->fresh()->subscriptionOn()->starts_on->toDateString());
     }
 }
