@@ -27,7 +27,7 @@ trait FottFixtures
     }
 
     /**
-     * Réglages de départ (SettingsSeeder, sans numéro ni blanchisserie) + valeurs de TEST :
+     * Réglages de départ (SettingsSeeder, sans blanchisserie) + valeurs de TEST :
      * numéros FOTT et Blanchisserie Teranga, comme dans la maquette.
      */
     protected function seedSettings(): void

@@ -10,9 +10,9 @@ use Illuminate\Database\Seeder;
 
 /**
  * Réglages de départ, utilisables en production : il ne crée que ce qui manque et ne modifie jamais
- * ce que l'administrateur a déjà changé. AUCUNE donnée fictive : pas de blanchisserie, pas de numéro
- * de la maquette (numéros FOTT et blanchisserie : à saisir dans Réglages ; la page Aujourd'hui de
- * l'administrateur le rappelle tant qu'ils manquent). Formules, règles et quartiers = valeurs de départ.
+ * ce que l'administrateur a déjà changé. AUCUNE donnée fictive. Numéros FOTT = ceux confirmés par le
+ * client (docs/mise-en-ligne.md). Pas de blanchisserie : à saisir dans Réglages (la page Aujourd'hui
+ * de l'administrateur le rappelle tant qu'elle manque). Formules, règles et quartiers = valeurs confirmées.
  */
 class SettingsSeeder extends Seeder
 {
@@ -25,9 +25,9 @@ class SettingsSeeder extends Seeder
             'return_hours' => [SettingType::Integer, 48, 'Retour du linge (heures)'],
             'booking_weeks_ahead' => [SettingType::Integer, 2, 'Collectes proposées (semaines à l’avance)'],
             'booking_cutoff_hours' => [SettingType::Integer, 12, 'Délai minimum avant un créneau (heures)'],
-            'payment_number' => [SettingType::String, '', 'Numéro Wave / Orange Money'],
-            'contact_phones' => [SettingType::List, [], 'Téléphones FOTT'],
-            'contact_whatsapp' => [SettingType::String, '', 'WhatsApp FOTT'],
+            'payment_number' => [SettingType::String, '221784319595', 'Numéro Wave / Orange Money'],
+            'contact_phones' => [SettingType::List, ['221784319595', '221761560156'], 'Téléphones FOTT'],
+            'contact_whatsapp' => [SettingType::String, '221781560156', 'WhatsApp FOTT'],
         ];
         $existing = $settings->all();
         foreach ($rules as $key => [$type, $value, $label]) {

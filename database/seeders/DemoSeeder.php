@@ -45,7 +45,7 @@ class DemoSeeder extends Seeder
             throw new RuntimeException('DemoSeeder arrêté : DEMO_STAFF_PASSWORD fait moins de 10 caractères. Allongez-le dans .env.');
         }
 
-        // Numéros et blanchisserie FICTIFS pour la démo locale (SettingsSeeder n'en crée aucun).
+        // Blanchisserie FICTIVE pour la démo locale (SettingsSeeder n'en crée aucune) ; numéros fictifs seulement s'ils manquent.
         $settings = app(Settings::class);
         if (! $settings->get('contact_phones')) {
             $settings->set('contact_phones', ['221770000090', '221770000091'], SettingType::List);
