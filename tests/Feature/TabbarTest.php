@@ -27,20 +27,23 @@ class TabbarTest extends TestCase
         $this->get('/client/profil')->assertSee('href="/client/profil" class="on"', false);
     }
 
-    public function test_office_tabs_put_journal_settings_and_profile_under_more(): void
+    public function test_office_tabs_put_partners_settings_and_profile_under_more(): void
     {
         $this->asStaff($this->admin());
 
         $page = $this->get('/coord/clients')->assertSee('has-tabbar', false);
-        $page->assertSeeInOrder(['class="tabbar"', 'href="/coord"', 'href="/coord/suivi"', 'href="/coord/clients" class="on"', 'href="/coord/livreurs"', 'Plus', 'href="/coord/journal"', 'href="/coord/reglages"', 'href="/coord/profil"', 'Sortir'], false);
+        $page->assertSeeInOrder(['class="tabbar"', 'href="/coord"', 'href="/coord/suivi"', 'href="/coord/clients" class="on"', 'href="/coord/livreurs"', 'Plus', 'href="/coord/partenaires"', 'href="/coord/reglages"', 'href="/coord/profil"', 'Sortir'], false);
         $this->get('/coord/profil')->assertSee('<summary class="on">', false);
+        // Journal : plus dans le menu, ouvert depuis Réglages (qui reste allumé).
+        $this->get('/coord/journal')->assertOk()->assertSee('<summary class="on">', false)->assertSee('href="/coord/reglages" class="on"', false);
+        $this->get('/coord/reglages')->assertSee('href="/coord/journal"', false);
     }
 
     public function test_a_coordinator_does_not_see_settings_in_more(): void
     {
         $this->asStaff();
 
-        $this->get('/coord')->assertSee('href="/coord/journal"', false)->assertDontSee('href="/coord/reglages"', false);
+        $this->get('/coord')->assertDontSee('href="/coord/journal"', false)->assertDontSee('href="/coord/reglages"', false)->assertDontSee('href="/coord/partenaires"', false);
     }
 
     public function test_payment_page_has_payment_login_call_and_whatsapp_tabs(): void

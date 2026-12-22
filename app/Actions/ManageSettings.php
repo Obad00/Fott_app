@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\ClosedDay;
 use App\Models\Cycle;
 use App\Models\Laundry;
+use App\Models\Partner;
 use App\Models\Plan;
 use App\Models\Quartier;
 use App\Models\Staff;
@@ -87,6 +88,33 @@ class ManageSettings
         AuditLog::record($before ? 'Blanchisserie modifiée' : 'Blanchisserie ajoutée', $staff, $laundry, null, ['avant' => $before, 'après' => $laundry->only(array_keys($data))]);
 
         return $laundry;
+    }
+
+    /**
+     * Partenaire : nom, téléphone (facultatif), actif. Le code est généré à la création (Partner::generateCode)
+     * et ne change jamais ensuite : il est peut-être déjà imprimé ou partagé.
+     * Un partenaire désactivé garde ses clients ; son code n'est simplement plus accepté à l'inscription.
+     *
+     * @param  array{name: string, phone: ?string, active: bool}  $data
+     */
+    public function savePartner(Staff $staff, ?Partner $partner, array $data): Partner
+    {
+        $data['name'] = trim($data['name']);
+        if ($data['phone'] !== null && $data['phone'] !== '') {
+            $data['phone'] = Phone::normalize($data['phone']) ?? throw ValidationException::withMessages(['phone' => 'Écrivez un numéro valide, par exemple 77 123 45 67.']);
+        } else {
+            $data['phone'] = null;
+        }
+        $partner ??= new Partner;
+        $before = $partner->exists ? $partner->only(array_keys($data)) : null;
+        $partner->fill($data);
+        if (! $partner->exists) {
+            $partner->code = Partner::generateCode();
+        }
+        $partner->save();
+        AuditLog::record($before ? 'Partenaire modifié' : 'Partenaire ajouté', $staff, $partner, null, ['avant' => $before, 'après' => $partner->only([...array_keys($data), 'code'])]);
+
+        return $partner;
     }
 
     /** Fermer un jour : refusé si des collectes (non annulées) existent déjà ce jour-là, listées dans le message. */

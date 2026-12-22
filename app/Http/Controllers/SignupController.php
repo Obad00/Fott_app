@@ -24,6 +24,7 @@ class SignupController extends Controller
             periodicity: Periodicity::from($request->string('periodicity')->toString()),
             preferredMethod: PaymentMethod::Wave, // seul moyen proposé
             password: $request->string('password')->toString(),
+            partnerCode: $request->string('partner_code')->toString(),
         );
 
         $request->session()->regenerate();

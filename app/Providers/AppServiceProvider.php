@@ -9,6 +9,7 @@ use App\Models\Courier;
 use App\Models\Cycle;
 use App\Models\Incident;
 use App\Models\Laundry;
+use App\Models\Partner;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Quartier;
@@ -57,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
             'plan' => Plan::class,
             'laundry' => Laundry::class,
             'quartier' => Quartier::class,
+            'partner' => Partner::class,
             'closed_day' => ClosedDay::class,
             'setting' => Setting::class,
             'audit_log' => AuditLog::class,

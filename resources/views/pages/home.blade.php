@@ -54,6 +54,9 @@
     <input type="hidden" name="lat" value="{{ old('lat') }}"><input type="hidden" name="lng" value="{{ old('lng') }}">
     <button type="button" class="btn btn-soft btn-block" data-geo><x-icon name="pin" :size="20" /><span>Ajouter ma position</span></button>
     <p class="hint">Facultatif · aide le livreur à vous trouver.</p></div>
+              <div class="field @error('partner_code') bad @enderror"><label for="f-partner">Code partenaire <small>(facultatif)</small></label>
+  <input id="f-partner" name="partner_code" type="text" value="{{ old('partner_code') }}" autocomplete="off" autocapitalize="characters" spellcheck="false" @error('partner_code') aria-invalid="true" @enderror maxlength="20">
+  <p class="hint">Un partenaire FOTT vous a donné un code ? Écrivez-le ici.</p></div>
             </fieldset>
             {{-- Paiement : Wave seulement (lien marchand sur /paiement). --}}
             <fieldset class="block"><legend><span class="n">3</span>Payer avec</legend>

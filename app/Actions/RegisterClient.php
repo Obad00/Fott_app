@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\Periodicity;
 use App\Models\AuditLog;
 use App\Models\Client;
+use App\Models\Partner;
 use App\Models\Plan;
 use App\Models\Quartier;
 use App\Models\Subscription;
@@ -35,6 +36,7 @@ class RegisterClient
         Periodicity $periodicity,
         PaymentMethod $preferredMethod,
         string $password,
+        ?string $partnerCode = null,
     ): Client {
         $normalized = Phone::normalize($phone)
             ?? throw ValidationException::withMessages(['phone' => 'Écrivez un numéro valide, par exemple 77 123 45 67.']);
@@ -42,6 +44,14 @@ class RegisterClient
         $zone = Quartier::where('name', $quartier)->where('served', true)->first();
         if (! $zone) {
             throw ValidationException::withMessages(['quartier' => $this->outOfZoneMessage()]);
+        }
+
+        // Code partenaire facultatif : vide = aucun partenaire ; rempli mais inconnu ou désactivé = erreur.
+        $partner = null;
+        $code = Partner::normalizeCode($partnerCode);
+        if ($code !== '') {
+            $partner = Partner::active()->where('code', $code)->first()
+                ?? throw ValidationException::withMessages(['partner_code' => 'Code partenaire inconnu. Vérifiez-le ou laissez la case vide.']);
         }
 
         $plan = Plan::onSale()->find($planId)
@@ -52,7 +62,7 @@ class RegisterClient
         }
 
         try {
-            return DB::transaction(function () use ($name, $normalized, $zone, $address, $lat, $lng, $plan, $periodicity, $preferredMethod, $password) {
+            return DB::transaction(function () use ($name, $normalized, $zone, $address, $lat, $lng, $partner, $plan, $periodicity, $preferredMethod, $password) {
                 $client = new Client([
                     'name' => trim($name),
                     'phone' => $normalized,
@@ -62,6 +72,7 @@ class RegisterClient
                     'lng' => $lng,
                 ]);
                 $client->password = $password;
+                $client->partner_id = $partner?->id;
                 $client->save();
 
                 $subscription = Subscription::freezeFrom($plan, $periodicity);

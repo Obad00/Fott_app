@@ -16,7 +16,7 @@ class JournalController extends Controller
     public const SUBJECTS = [
         'client' => 'Client', 'subscription' => 'Abonnement', 'payment' => 'Paiement', 'cycle' => 'Passage',
         'incident' => 'Problème', 'livreur' => 'Livreur', 'staff' => 'Équipe', 'plan' => 'Formule',
-        'quartier' => 'Quartier', 'laundry' => 'Blanchisserie', 'closed_day' => 'Jour sans collecte', 'aucun' => 'Réglages (sans objet)',
+        'quartier' => 'Quartier', 'laundry' => 'Blanchisserie', 'partner' => 'Partenaire', 'closed_day' => 'Jour sans collecte', 'aucun' => 'Réglages (sans objet)',
     ];
 
     public function index(Request $request): View

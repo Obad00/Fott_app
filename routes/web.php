@@ -12,6 +12,7 @@ use App\Http\Controllers\Office\CycleController;
 use App\Http\Controllers\Office\IncidentController;
 use App\Http\Controllers\Office\JournalController;
 use App\Http\Controllers\Office\OveragePaymentController;
+use App\Http\Controllers\Office\PartnerController;
 use App\Http\Controllers\Office\PaymentController;
 use App\Http\Controllers\Office\ProfileController;
 use App\Http\Controllers\Office\SettingsController;
@@ -87,6 +88,13 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active', 'can:use-office
     Route::post('/livreurs', [CourierController::class, 'store']);
     Route::post('/livreur/{courier}/statut', [CourierController::class, 'status'])->whereNumber('courier');
     Route::get('/journal', [JournalController::class, 'index']);
+
+    // Partenaires (code donné par le client à l'inscription) — Administrateur seulement
+    Route::middleware('can:manage-settings')->prefix('partenaires')->group(function () {
+        Route::get('/', [PartnerController::class, 'index']);
+        Route::post('/', [PartnerController::class, 'save']);
+        Route::post('/{partner}', [PartnerController::class, 'save'])->whereNumber('partner');
+    });
 
     // LOT 3 : Réglages et équipe — Administrateur seulement
     Route::middleware('can:manage-settings')->prefix('reglages')->group(function () {

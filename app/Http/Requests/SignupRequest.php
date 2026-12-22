@@ -21,6 +21,7 @@ class SignupRequest extends FormRequest
             'plan_id' => ['required', 'integer'],
             'periodicity' => ['required', Rule::enum(Periodicity::class)],
             'password' => ['required', 'string', 'min:'.config('fott.client_password_min'), 'max:200', 'confirmed'],
+            'partner_code' => ['nullable', 'string', 'max:20'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
         ];
@@ -41,6 +42,7 @@ class SignupRequest extends FormRequest
             'password.min' => 'Le mot de passe doit faire au moins :min caractères.',
             'password.max' => 'Le mot de passe est trop long.',
             'password.confirmed' => 'Les deux mots de passe sont différents.',
+            'partner_code.*' => 'Code partenaire inconnu. Vérifiez-le ou laissez la case vide.',
             'lat.*' => 'La position n’a pas pu être lue. Vous pouvez continuer sans.',
             'lng.*' => 'La position n’a pas pu être lue. Vous pouvez continuer sans.',
         ];
