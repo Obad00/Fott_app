@@ -49,7 +49,7 @@ class ManageSettings
         foreach ($contactPhones as $p) {
             $phones[] = Phone::normalize($p) ?? throw ValidationException::withMessages(['contact_phones' => 'Numéro FOTT invalide : '.$p]);
         }
-        $pay = Phone::normalize($paymentNumber) ?? throw ValidationException::withMessages(['payment_number' => 'Numéro Wave / Orange Money invalide.']);
+        $pay = Phone::normalize($paymentNumber) ?? throw ValidationException::withMessages(['payment_number' => 'Numéro Wave invalide.']);
         $wa = Phone::normalize($whatsapp) ?? throw ValidationException::withMessages(['contact_whatsapp' => 'Numéro WhatsApp invalide.']);
 
         $new = $ints + ['payment_number' => $pay, 'contact_phones' => $phones, 'contact_whatsapp' => $wa];

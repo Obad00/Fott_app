@@ -132,7 +132,7 @@ class TodayTest extends TestCase
         $this->get('/coord')->assertDontSee('Réglages à compléter');
 
         $this->asStaff($this->admin());
-        $this->get('/coord')->assertSee('Réglages à compléter : téléphones FOTT, numéro Wave / Orange Money, une blanchisserie active.')
+        $this->get('/coord')->assertSee('Réglages à compléter : téléphones FOTT, numéro Wave, une blanchisserie active.')
             ->assertSee('<a href="/coord/reglages">Ouvrir les Réglages</a>', false);
 
         $settings->set('contact_phones', ['221781560156'], SettingType::List);

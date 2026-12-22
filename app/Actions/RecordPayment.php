@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Le bureau enregistre à la main un paiement d'abonnement reçu (Wave, Orange Money, espèces) :
+ * Le bureau enregistre à la main un paiement d'abonnement reçu (Wave ou espèces) :
  * paiement « recu », puis l'abonnement démarre.
  *
  * Premier paiement d'un nouvel inscrit. Le renouvellement d'un abonné : RenewSubscription.

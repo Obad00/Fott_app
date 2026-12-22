@@ -65,7 +65,6 @@ class ClientAuthController extends Controller
             'client' => $client,
             'subscription' => $client->subscriptions()->with('plan')->where('status', SubscriptionStatus::Unpaid)->latest('id')->first(),
             'waveUrl' => config('fott.wave_payment_url'),
-            'paymentNumber' => $settings->get('payment_number'),
             'mainPhone' => $settings->get('contact_phones', [])[0] ?? null,
         ]);
     }

@@ -48,7 +48,7 @@ class CycleController extends Controller
             'remaining' => $cycle->step === CycleStep::Planned ? $overage->remainingKg($cycle->subscription, $cycle) : null,
             'couriers' => Courier::active()->orderBy('name')->get(),
             'laundries' => Laundry::active()->orderBy('name')->get(),
-            'methods' => PaymentMethod::cases(),
+            'methods' => PaymentMethod::accepted(),
         ]);
     }
 

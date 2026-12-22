@@ -55,9 +55,9 @@
     <button type="button" class="btn btn-soft btn-block" data-geo><x-icon name="pin" :size="20" /><span>Ajouter ma position</span></button>
     <p class="hint">Facultatif · aide le livreur à vous trouver.</p></div>
             </fieldset>
-            {{-- V1 : simple « moyen préféré », enregistré sur l'abonnement (preferred_method). Aucun lien de paiement. --}}
+            {{-- Paiement : Wave seulement (lien marchand sur /paiement). --}}
             <fieldset class="block"><legend><span class="n">3</span>Payer avec</legend>
-              <div class="paybtns"><label class="payopt wave"><input type="radio" name="pay_method" value="wave" @checked(old('pay_method', 'wave') === 'wave')><span>Wave</span></label><label class="payopt om"><input type="radio" name="pay_method" value="orange_money" @checked(old('pay_method') === 'orange_money')><span>Orange Money</span></label></div>
+              <div class="paybtns one"><span class="payopt wave static"><span>Wave</span></span></div>
             </fieldset>
             <button class="btn btn-primary btn-xl" type="submit" data-total><x-icon name="check" /><span>Je m’abonne</span></button>
             {{-- Paiement : lien marchand Wave sur /paiement, juste après l'inscription. --}}

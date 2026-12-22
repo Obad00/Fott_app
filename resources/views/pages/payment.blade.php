@@ -12,9 +12,6 @@
         <p class="muted">{{ $subscription->plan->name }} · {{ $subscription->periodicity === \App\Enums\Periodicity::Annual ? 'par an' : 'par mois' }}</p>
         <a class="btn btn-primary btn-xl" href="{{ $waveUrl }}" rel="noopener" target="_blank"><x-icon name="cash" /><span>Payer avec Wave</span></a>
         <p class="hint center">Sur la page Wave, écrivez le montant : <b>{{ money($subscription->price) }} FCFA</b>.</p>
-        @if ($subscription->preferred_method === \App\Enums\PaymentMethod::OrangeMoney && $paymentNumber)
-        <p class="howto">Avec Orange Money : envoyez {{ money($subscription->price) }} FCFA au <b>{{ phone_display($paymentNumber) }}</b>.</p>
-        @endif
         <div class="note"><x-icon name="hourglass" /><p>Dès que FOTT a reçu votre paiement, connectez-vous avec votre numéro <b>{{ $client->phone_display }}</b> et votre mot de passe.</p></div>
 @else
         <h1>Paiement</h1>

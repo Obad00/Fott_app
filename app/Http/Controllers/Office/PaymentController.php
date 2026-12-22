@@ -26,7 +26,7 @@ class PaymentController extends Controller
             'subscription_id' => ['nullable', 'integer'],
             'offer' => ['required_without:subscription_id', 'nullable', 'regex:/^\d+\|(mensuel|annuel)$/'],
             'amount' => ['required', 'integer', 'min:1'],
-            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'method' => ['required', Rule::enum(PaymentMethod::class)->only(PaymentMethod::accepted())],
             'reference' => ['nullable', 'string', 'max:80'],
         ], [
             'offer.*' => 'Choisissez la formule et la durée.',

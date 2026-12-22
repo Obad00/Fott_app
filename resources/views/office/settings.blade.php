@@ -28,7 +28,7 @@
           <p class="fine">Prix annuel conseillé : 12 mois − {{ $settings['annual_discount_pct'] ?? 20 }} %. Un abonnement déjà payé garde son prix.</p></section>
         <section class="card"><h2>Règles</h2><form method="post" action="/coord/reglages/regles" class="grid-form">@csrf
           @foreach (['overage_price_per_kg' => 'Kilo supplémentaire (FCFA)', 'slot_capacity' => 'Collectes max. par créneau', 'annual_discount_pct' => 'Réduction annuelle (%)', 'return_hours' => 'Retour du linge (heures)', 'booking_weeks_ahead' => 'Collectes proposées (semaines)', 'booking_cutoff_hours' => 'Délai avant un créneau (heures)'] as $key => $label)<label>{{ $label }}<input name="{{ $key }}" inputmode="numeric" value="{{ $settings[$key] ?? '' }}" required></label>@endforeach
-          <label>Numéro Wave / Orange Money<input name="payment_number" inputmode="tel" value="{{ phone_display($settings['payment_number'] ?? '') }}" required></label>
+          <label>Numéro Wave<input name="payment_number" inputmode="tel" value="{{ phone_display($settings['payment_number'] ?? '') }}" required></label>
           <label>Téléphones FOTT (virgules)<input name="contact_phones" value="{{ collect($settings['contact_phones'] ?? [])->map(fn ($p) => phone_display($p))->implode(', ') }}" required></label>
           <label>WhatsApp FOTT (221…)<input name="contact_whatsapp" value="{{ $settings['contact_whatsapp'] ?? '' }}" required></label>
           <label>Motif<input name="reason" required></label><button class="btn btn-sm btn-dark" type="submit">Enregistrer</button></form></section>

@@ -57,8 +57,9 @@ class HomePageTest extends TestCase
             ->assertDontSee('lien de paiement sur WhatsApp')
             ->assertDontSee('Devenir livreur')
             ->assertDontSee('/devenir-livreur')
-            ->assertSee('name="pay_method" value="wave"', false)
-            ->assertSee('name="pay_method" value="orange_money"', false);
+            ->assertSee('<span class="payopt wave static"><span>Wave</span></span>', false)
+            ->assertDontSee('Orange Money')
+            ->assertDontSee('name="pay_method"', false);
     }
 
     public function test_office_login_address_is_not_linked_from_the_public_page(): void

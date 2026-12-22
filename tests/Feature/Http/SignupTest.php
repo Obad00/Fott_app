@@ -37,7 +37,6 @@ class SignupTest extends TestCase
             'quartier' => 'Ngor',
             'address' => 'Villa 3, près de la mosquée',
             'lat' => '14.7466', 'lng' => '-17.5122',
-            'pay_method' => 'orange_money',
             'password' => 'linge-propre', 'password_confirmation' => 'linge-propre',
         ];
     }
@@ -53,7 +52,7 @@ class SignupTest extends TestCase
         $this->assertSame(SubscriptionStatus::Unpaid, $sub->status);
         $this->assertSame(Periodicity::Annual, $sub->periodicity);
         $this->assertSame(460800, $sub->price);
-        $this->assertSame(PaymentMethod::OrangeMoney, $sub->preferred_method);
+        $this->assertSame(PaymentMethod::Wave, $sub->preferred_method);
         $this->assertNull($sub->starts_on);
         $this->assertTrue(Hash::check('linge-propre', $client->password));
         $this->assertFalse(Auth::guard('client')->check(), 'pas d’espace client avant le paiement');
@@ -62,7 +61,7 @@ class SignupTest extends TestCase
 
     public function test_signup_shows_the_wave_payment_page(): void
     {
-        $this->post('/abonnement', $this->form(['pay_method' => 'wave']));
+        $this->post('/abonnement', $this->form());
 
         $this->get('/paiement')->assertOk()
             ->assertSee('Payez <span class="amount">460'."\u{00A0}".'800 FCFA</span>', false)
@@ -72,11 +71,12 @@ class SignupTest extends TestCase
         $this->get('/client')->assertRedirect('/connexion');
     }
 
-    public function test_orange_money_choice_also_shows_the_fott_number(): void
+    public function test_an_old_orange_money_choice_is_ignored_wave_only(): void
     {
-        $this->post('/abonnement', $this->form());
+        $this->post('/abonnement', $this->form(['pay_method' => 'orange_money']))->assertRedirect('/paiement');
 
-        $this->get('/paiement')->assertSee('Avec Orange Money')->assertSee('78 156 01 56');
+        $this->assertSame(PaymentMethod::Wave, Client::sole()->subscriptions()->sole()->preferred_method);
+        $this->get('/paiement')->assertDontSee('Orange Money');
     }
 
     public function test_password_is_required_and_must_be_confirmed(): void

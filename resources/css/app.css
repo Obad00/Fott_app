@@ -165,6 +165,8 @@ input[type=checkbox], input[type=radio] { width: auto; min-height: 0; }
 
 /* Wave / Orange Money */
 .paybtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.paybtns.one { grid-template-columns: 1fr; }
+.payopt.static { cursor: default; }
 .payopt { position: relative; display: block; cursor: pointer; border: 0; padding: 0; background: none; font: inherit; }
 .payopt input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .payopt span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 58px; padding: 10px 12px; border-radius: 16px; font-family: var(--display); font-weight: 700; font-size: 1rem; border: 2px solid var(--line); background: var(--white); color: var(--navy); line-height: 1.2; }

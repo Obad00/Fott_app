@@ -135,7 +135,7 @@ class OfficeToday
             $missing[] = 'WhatsApp FOTT';
         }
         if (! $settings->get('payment_number')) {
-            $missing[] = 'numéro Wave / Orange Money';
+            $missing[] = 'numéro Wave';
         }
         if (! Laundry::active()->exists()) {
             $missing[] = 'une blanchisserie active';

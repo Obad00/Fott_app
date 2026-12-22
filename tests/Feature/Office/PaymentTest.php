@@ -38,15 +38,27 @@ class PaymentTest extends TestCase
         $sub = $client->subscriptions()->sole();
         $staff = $this->asStaff();
 
-        $this->post("/coord/client/{$client->id}/paiement", ['subscription_id' => $sub->id, 'amount' => 16000, 'method' => 'orange_money', 'reference' => 'OM-123'])
+        $this->post("/coord/client/{$client->id}/paiement", ['subscription_id' => $sub->id, 'amount' => 16000, 'method' => 'wave', 'reference' => 'WV-123'])
             ->assertRedirect('/coord');
 
         $sub->refresh();
         $this->assertSame(SubscriptionStatus::Active, $sub->status);
         $this->assertSame(['2026-11-25', '2026-12-24'], [$sub->starts_on->toDateString(), $sub->ends_on->toDateString()]);
         $payment = Payment::sole();
-        $this->assertSame([PaymentStatus::Received, 'OM-123', $staff->id], [$payment->status, $payment->transaction_ref, $payment->verified_by]);
+        $this->assertSame([PaymentStatus::Received, 'WV-123', $staff->id], [$payment->status, $payment->transaction_ref, $payment->verified_by]);
         $this->get('/coord')->assertSee('Paiement enregistré.')->assertSee('Payés aujourd’hui')->assertSee('Vérifié par Moussa');
+    }
+
+    public function test_orange_money_is_no_longer_accepted_by_the_office(): void
+    {
+        $client = $this->unpaidClient();
+        $sub = $client->subscriptions()->sole();
+        $this->asStaff();
+
+        $this->post("/coord/client/{$client->id}/paiement", ['subscription_id' => $sub->id, 'amount' => 16000, 'method' => 'orange_money'])
+            ->assertSessionHasErrors('method');
+        $this->assertSame(0, Payment::count());
+        $this->get("/coord/client/{$client->id}")->assertDontSee('Orange Money');
     }
 
     public function test_wrong_amount_and_second_payment_are_refused(): void

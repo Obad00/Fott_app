@@ -68,7 +68,7 @@ class ClientController extends Controller
             'canRenew' => ! $client->subscriptions->contains(fn ($s) => $s->status === SubscriptionStatus::Unpaid)
                 && ! $client->subscriptions->contains(fn ($s) => $s->status === SubscriptionStatus::Active && $s->starts_on?->isFuture()),
             'renewOffers' => TodayController::renewOffers(),
-            'methods' => PaymentMethod::cases(),
+            'methods' => PaymentMethod::accepted(),
         ]);
     }
 

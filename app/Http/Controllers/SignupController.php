@@ -22,7 +22,7 @@ class SignupController extends Controller
             lng: $request->filled('lng') ? (float) $request->input('lng') : null,
             planId: $request->integer('plan_id'),
             periodicity: Periodicity::from($request->string('periodicity')->toString()),
-            preferredMethod: PaymentMethod::from($request->string('pay_method')->toString()),
+            preferredMethod: PaymentMethod::Wave, // seul moyen proposé
             password: $request->string('password')->toString(),
         );
 

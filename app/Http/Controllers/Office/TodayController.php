@@ -21,7 +21,7 @@ class TodayController extends Controller
         return view('office.today', $data + [
             'couriers' => Courier::active()->orderBy('name')->get(),
             'renewOffers' => self::renewOffers(),
-            'methods' => PaymentMethod::cases(),
+            'methods' => PaymentMethod::accepted(),
             'liveVersion' => $today->fingerprint($data),
             'missingSetup' => auth('staff')->user()->can('manage-settings') ? $today->missingSetup() : [],
         ]);

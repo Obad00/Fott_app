@@ -17,7 +17,7 @@ class OveragePaymentController extends Controller
     {
         $request->validate([
             'amount' => ['required', 'integer', 'min:1'],
-            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'method' => ['required', Rule::enum(PaymentMethod::class)->only(PaymentMethod::accepted())],
             'reference' => ['nullable', 'string', 'max:80'],
         ], ['amount.*' => 'Écrivez le montant reçu, en FCFA.', 'method.*' => 'Choisissez le moyen de paiement.']);
         $action->handle($request->user('staff'), $payment, $request->integer('amount'), PaymentMethod::from($request->string('method')->toString()), $request->string('reference')->trim()->toString() ?: null);
