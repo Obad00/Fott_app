@@ -64,6 +64,6 @@
         <details class="more"><summary><x-icon name="alert" :size="20" /> Signaler un problème</summary>
           <div class="probs">@foreach ([['linge_manquant_abime', 'shirt', 'Linge manquant ou abîmé'], ['retard', 'clock', 'C’est en retard'], ['autre', 'question', 'Autre problème']] as [$value, $icon, $label])<form method="post" action="/client/probleme" data-confirm="Signaler : {{ $label }} ?">@csrf<input type="hidden" name="category" value="{{ $value }}"><button type="submit" class="btn btn-ghost btn-block"><x-icon :name="$icon" :size="20" /><span>{{ $label }}</span></button></form>@endforeach</div>
         </details>
-        <a class="btn btn-ghost btn-block" href="/client/profil"><x-icon name="user" :size="20" /><span>Mon profil</span></a>
+        <a class="btn btn-ghost btn-block desk-only" href="/client/profil"><x-icon name="user" :size="20" /><span>Mon profil</span></a>
       </section>
 @endsection
