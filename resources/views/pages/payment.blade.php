@@ -17,7 +17,7 @@
         <h1>Paiement</h1>
         <div class="note"><x-icon name="alert" /><p>Aucun abonnement à payer pour le moment.@if ($mainPhone) Appelez le {{ phone_display($mainPhone) }}.@endif</p></div>
 @endif
-        <a class="btn btn-soft btn-block" href="/connexion"><x-icon name="key" :size="20" /><span>Me connecter</span></a>
-        @if ($mainPhone)<p class="fine center">Une question ? Appelez le {{ phone_display($mainPhone) }}.</p>@endif
+        <a class="btn btn-soft btn-block desk-only" href="/connexion"><x-icon name="key" :size="20" /><span>Me connecter</span></a>
+        @if ($mainPhone)<p class="fine center desk-only">Une question ? Appelez le {{ phone_display($mainPhone) }}.</p>@endif
       </section>
 @endsection

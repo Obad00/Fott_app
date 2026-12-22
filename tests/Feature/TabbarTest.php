@@ -43,6 +43,15 @@ class TabbarTest extends TestCase
         $this->get('/coord')->assertSee('href="/coord/journal"', false)->assertDontSee('href="/coord/reglages"', false);
     }
 
+    public function test_payment_page_has_payment_login_call_and_whatsapp_tabs(): void
+    {
+        $client = $this->unpaidClient();
+        $this->withSession(['pay_client_id' => $client->id])->get('/paiement')->assertOk()
+            ->assertSee('has-tabbar', false)
+            ->assertSeeInOrder(['class="tabbar"', 'href="/paiement" class="on"', 'href="/connexion"', 'href="tel:+221781560156"', 'href="https://wa.me/221781560156"'], false)
+            ->assertDontSee('href="/client/profil"', false);
+    }
+
     public function test_public_pages_have_no_tabbar(): void
     {
         foreach (['/', '/connexion', '/bureau', '/conditions'] as $page) {

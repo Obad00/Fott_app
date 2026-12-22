@@ -6,7 +6,7 @@
       $back       URL du bouton retour, ou null
       $live       URL JSON de mise à jour automatique, ou null ; $liveVersion = version courante
     Sections : title, header (menu et « Sortir » du bureau), content.
-    Sur téléphone, une barre d'onglets en bas remplace le menu du haut (partials/tabbar-client, office/_tabbar).
+    Sur téléphone, une barre d'onglets en bas remplace le menu du haut (partials/tabbar-client, office/_tabbar, partials/tabbar-payment).
 --}}
 @php
     $bodyClass ??= 'narrow';
@@ -17,6 +17,7 @@
     $tabbar = match (true) {
         request()->is('client', 'client/*') && auth('client')->check() => 'partials.tabbar-client',
         request()->is('coord', 'coord/*') && auth('staff')->check() => 'office._tabbar',
+        request()->is('paiement') => 'partials.tabbar-payment',
         default => null,
     };
 @endphp
