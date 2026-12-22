@@ -5,6 +5,9 @@ return [
     // Mot de passe des comptes bureau créés par DemoSeeder (local uniquement).
     'demo_staff_password' => env('DEMO_STAFF_PASSWORD'),
 
+    // Mot de passe de départ des membres du bureau créés par StaffSeeder. Vide = un mot de passe aléatoire par compte, affiché une fois.
+    'staff_initial_password' => env('STAFF_INITIAL_PASSWORD'),
+
     // HSTS (production) : durée en secondes. 1 semaine au départ ; 31536000 (1 an) après un mois sans incident de certificat.
     'hsts_max_age' => (int) env('HSTS_MAX_AGE', 604800),
 

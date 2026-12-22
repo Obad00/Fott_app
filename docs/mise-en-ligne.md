@@ -23,12 +23,15 @@ Ouakam, Yoff : valeurs déjà présentes dans `SettingsSeeder`, rien à modifier
 
 ## 3. Équipe
 
-| Personne | Téléphone | Rôle | Comment créer le compte |
-|---|---|---|---|
-| Stéphane Mancabo | 78 431 95 95 | Administrateur | `php artisan fott:create-admin` sur le serveur, **en sa présence** : il saisit lui-même son mot de passe |
-| Aminata Mendes | 78 156 01 56 | Coordinatrice | Créée par l'administrateur dans **Équipe** après sa première connexion |
+| Personne | Téléphone | Rôle |
+|---|---|---|
+| Stéphane Mancabo | 78 431 95 95 | Administrateur |
+| Aminata Mendes | 78 156 01 56 | Coordinatrice |
 
-Les comptes ne sont pas mis dans un seeder : aucun mot de passe ne doit passer par le code.
+Comptes créés par `StaffSeeder` (appelé par `php artisan db:seed`), seulement s'ils n'existent pas.
+Mot de passe de départ : `STAFF_INITIAL_PASSWORD` dans `.env`, ou, s'il est vide, un mot de passe
+aléatoire par compte affiché une seule fois dans la console. Aucun mot de passe dans le code.
+**À la mise en ligne** : chacun change son mot de passe dès la première connexion (Équipe).
 
 ## 4. Questions
 

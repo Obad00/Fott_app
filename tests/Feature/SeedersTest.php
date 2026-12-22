@@ -12,6 +12,7 @@ use App\Models\Staff;
 use App\Support\Settings;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\SettingsSeeder;
+use Database\Seeders\StaffSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -51,6 +52,51 @@ class SeedersTest extends TestCase
         $this->assertSame(12, app(Settings::class)->get('slot_capacity'));
         $this->assertSame(17000, Plan::where('name', 'FOTT Essential')->value('monthly_price'));
         $this->assertSame(3, Plan::count());
+    }
+
+    public function test_staff_seeder_creates_the_office_members_with_the_shared_password(): void
+    {
+        config(['fott.staff_initial_password' => 'mot-de-passe-bureau']);
+        $this->seed(StaffSeeder::class);
+        $this->seed(StaffSeeder::class); // relançable sans doublon
+
+        $this->assertSame(2, Staff::count());
+        $admin = Staff::where('phone', '221784319595')->firstOrFail();
+        $this->assertSame('Stéphane Mancabo', $admin->name);
+        $this->assertSame(StaffRole::Admin, $admin->role);
+        $this->assertTrue(Hash::check('mot-de-passe-bureau', $admin->password));
+        $this->assertSame(StaffRole::Coordinator, Staff::where('phone', '221781560156')->value('role'));
+    }
+
+    public function test_staff_seeder_never_changes_an_existing_account(): void
+    {
+        config(['fott.staff_initial_password' => 'mot-de-passe-bureau']);
+        $this->seed(StaffSeeder::class);
+        Staff::where('phone', '221784319595')->firstOrFail()->update(['password' => 'choisi-par-stephane']);
+
+        config(['fott.staff_initial_password' => 'autre-mot-de-passe']);
+        $this->seed(StaffSeeder::class);
+
+        $this->assertTrue(Hash::check('choisi-par-stephane', Staff::where('phone', '221784319595')->value('password')));
+    }
+
+    public function test_staff_seeder_draws_a_random_password_when_none_is_set(): void
+    {
+        config(['fott.staff_initial_password' => '']);
+        $this->seed(StaffSeeder::class);
+
+        $passwords = Staff::pluck('password');
+        $this->assertSame(2, $passwords->count());
+        $this->assertFalse(Hash::check('', $passwords[0]));
+        $this->assertNotSame($passwords[0], $passwords[1]);
+    }
+
+    public function test_staff_seeder_refuses_a_short_password(): void
+    {
+        config(['fott.staff_initial_password' => 'court']);
+
+        $this->expectExceptionMessage('moins de 10 caractères');
+        $this->seed(StaffSeeder::class);
     }
 
     public function test_demo_seeder_creates_fictional_team_clients_and_couriers(): void
