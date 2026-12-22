@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Client;
 use App\Models\LoginCode;
+use App\Models\Partner;
 use App\Models\Subscription;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -25,29 +26,32 @@ class ClientController extends Controller
 
     public function index(Request $request): View
     {
-        $request->validate(['vue' => ['nullable', Rule::in(array_keys(self::VIEWS))], 'q' => ['nullable', 'string', 'max:80']]);
+        $request->validate(['vue' => ['nullable', Rule::in(array_keys(self::VIEWS))], 'q' => ['nullable', 'string', 'max:80'], 'partenaire' => ['nullable', 'integer']]);
+        $partner = $request->filled('partenaire') ? Partner::find($request->integer('partenaire')) : null;
         $view = $request->input('vue', 'abonnes');
         $q = trim((string) $request->input('q'));
 
-        $clients = Client::with(['quartier', 'subscriptions.plan'])
+        $clients = Client::with(['quartier', 'partner', 'subscriptions.plan'])
+            ->when($partner, fn ($query) => $query->where('partner_id', $partner->id))
             ->when($view === 'abonnes', fn ($query) => $query->whereHas('subscriptions', fn ($s) => $s->where('status', SubscriptionStatus::Active)))
             ->when($view === 'impaye', fn ($query) => $query->whereHas('subscriptions', fn ($s) => $s->where('status', SubscriptionStatus::Unpaid)))
             ->when($q !== '', function ($query) use ($q) {
                 $digits = preg_replace('/\D+/', '', $q);
                 $query->where(fn ($w) => $w->where('name', 'like', '%'.$q.'%')
                     ->orWhereHas('quartier', fn ($z) => $z->where('name', 'like', '%'.$q.'%'))
+                    ->orWhereHas('partner', fn ($z) => $z->where('code', Partner::normalizeCode($q)))
                     ->when(strlen($digits) >= 3, fn ($w) => $w->orWhere('phone', 'like', '%'.$digits.'%')));
             })
             ->orderBy('name')
             ->limit(500)
             ->get();
 
-        return view('office.clients', ['clients' => $clients, 'view' => $view, 'q' => $q]);
+        return view('office.clients', ['clients' => $clients, 'view' => $view, 'q' => $q, 'partner' => $partner]);
     }
 
     public function show(Client $client): View
     {
-        $client->load(['quartier', 'subscriptions' => fn ($q) => $q->with('plan')->orderByDesc('id'), 'payments' => fn ($q) => $q->orderByDesc('id'), 'cycles' => fn ($q) => $q->orderByDesc('pickup_date')->orderByDesc('id')]);
+        $client->load(['quartier', 'partner', 'subscriptions' => fn ($q) => $q->with('plan')->orderByDesc('id'), 'payments' => fn ($q) => $q->orderByDesc('id'), 'cycles' => fn ($q) => $q->orderByDesc('pickup_date')->orderByDesc('id')]);
 
         $subjects = [['client', [$client->id]], ['subscription', $client->subscriptions->pluck('id')], ['payment', $client->payments->pluck('id')], ['cycle', $client->cycles->pluck('id')]];
         $logs = AuditLog::query()

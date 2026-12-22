@@ -7,8 +7,10 @@ use App\Actions\RequestPickup;
 use App\Enums\Periodicity;
 use App\Enums\Slot;
 use App\Enums\StaffRole;
+use App\Models\AuditLog;
 use App\Models\ClosedDay;
 use App\Models\Laundry;
+use App\Models\Partner;
 use App\Models\Quartier;
 use App\Models\Staff;
 use App\Models\Subscription;
@@ -138,5 +140,39 @@ class SettingsTest extends TestCase
 
         $this->freshGet('/coord')->assertOk();
         $this->freshGet('/coord/reglages')->assertOk();
+    }
+
+    public function test_admin_adds_and_edits_partners_and_sees_their_clients(): void
+    {
+        // Un code envoyé par formulaire est ignoré : il est toujours généré.
+        $this->post('/coord/partenaires', ['name' => 'Amina Diop', 'code' => 'CHOISI', 'phone' => '77 000 00 20'])->assertSessionHasNoErrors();
+        $partner = Partner::sole();
+        $this->assertMatchesRegularExpression('/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/', $partner->code);
+        $this->assertSame(['221770000020', true], [$partner->phone, $partner->active]);
+        $this->assertSame(1, AuditLog::where('action', 'Partenaire ajouté')->count());
+        $this->post('/coord/partenaires', ['name' => 'Autre'])->assertSessionHas('status', fn ($s) => str_contains($s, Partner::latest('id')->value('code')));
+        $this->assertNotSame($partner->code, Partner::latest('id')->value('code'));
+
+        $client = $this->activeClient('2026-11-25');
+        $client->partner_id = $partner->id;
+        $client->save();
+        $this->get('/coord/partenaires')->assertOk()->assertSee($partner->code)->assertSee('1 client');
+        $this->get("/coord/clients?vue=tous&partenaire={$partner->id}")->assertOk()->assertSee($client->name)->assertSee('Clients amenés par');
+        $this->get("/coord/client/{$client->id}")->assertOk()->assertSee('Amené par le partenaire');
+
+        $code = $partner->code;
+        $this->post("/coord/partenaires/{$partner->id}", ['name' => 'Amina Diop', 'code' => 'AUTRE'])->assertSessionHasNoErrors();
+        $this->assertFalse($partner->fresh()->active);
+        $this->assertSame($code, $partner->fresh()->code, 'le code ne change jamais');
+        $this->assertSame($partner->id, $client->fresh()->partner_id, 'désactiver garde les clients');
+    }
+
+    public function test_coordinator_cannot_manage_partners(): void
+    {
+        $this->asStaff($this->coordinator());
+        $this->get('/coord/partenaires')->assertForbidden();
+        $this->post('/coord/partenaires', ['name' => 'X'])->assertForbidden();
+        $this->get('/coord')->assertDontSee('href="/coord/partenaires"', false);
+        $this->assertSame(0, Partner::count());
     }
 }

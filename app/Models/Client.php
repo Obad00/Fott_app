@@ -49,6 +49,12 @@ class Client extends Authenticatable
         return $this->belongsTo(Quartier::class);
     }
 
+    /** Partenaire qui a amené le client (code donné à l'inscription), ou null. */
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);

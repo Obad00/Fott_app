@@ -9,6 +9,7 @@ use App\Enums\Periodicity;
 use App\Enums\SubscriptionStatus;
 use App\Models\AuditLog;
 use App\Models\Client;
+use App\Models\Partner;
 use App\Models\Plan;
 use App\Models\Quartier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -188,5 +189,31 @@ class SignupTest extends TestCase
     public function test_home_shows_the_v1_hint_under_the_phone(): void
     {
         $this->get('/')->assertSee('FOTT vous contacte sur ce numéro.')->assertDontSee('Le lien de paiement arrive');
+    }
+
+    public function test_signup_with_a_partner_code_links_the_client_to_the_partner(): void
+    {
+        $partner = Partner::forceCreate(['name' => 'Amina Diop', 'code' => 'AMINA24', 'active' => true]);
+
+        $this->post('/abonnement', $this->form(['partner_code' => ' amina 24 ']))->assertRedirect('/paiement');
+
+        $this->assertTrue(Client::sole()->partner->is($partner));
+    }
+
+    public function test_partner_code_is_optional_but_must_exist_and_be_active_when_given(): void
+    {
+        Partner::forceCreate(['name' => 'Ancien', 'code' => 'VIEUX', 'active' => false]);
+
+        $this->post('/abonnement', $this->form(['partner_code' => 'INCONNU']))->assertSessionHasErrors('partner_code');
+        $this->post('/abonnement', $this->form(['partner_code' => 'VIEUX']))->assertSessionHasErrors('partner_code');
+        $this->assertSame(0, Client::count());
+
+        $this->post('/abonnement', $this->form(['partner_code' => '']))->assertRedirect('/paiement');
+        $this->assertNull(Client::sole()->partner_id);
+    }
+
+    public function test_home_shows_the_optional_partner_code_field(): void
+    {
+        $this->get('/')->assertSee('name="partner_code"', false)->assertSee('Code partenaire');
     }
 }

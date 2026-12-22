@@ -1,15 +1,16 @@
-{{-- Barre d'onglets du bureau, en bas de l'écran sur téléphone. « Plus » ouvre Journal, Réglages (admin), Mon profil, Sortir. --}}
+{{-- Barre d'onglets du bureau, en bas de l'écran sur téléphone. « Plus » ouvre Partenaires et Réglages (admin), Mon profil, Sortir. Journal : depuis Réglages. --}}
 @php
     $path = '/'.request()->path();
     $current = match (true) {
         str_starts_with($path, '/coord/cycle') => '/coord/suivi',
         str_starts_with($path, '/coord/client') => '/coord/clients',
-        str_starts_with($path, '/coord/reglages') => '/coord/reglages',
+        str_starts_with($path, '/coord/reglages'), str_starts_with($path, '/coord/journal') => '/coord/reglages',
         default => $path,
     };
     $tabs = [['/coord', 'home', 'Aujourd’hui'], ['/coord/suivi', 'washer', 'Suivi'], ['/coord/clients', 'user', 'Clients'], ['/coord/livreurs', 'truck', 'Livreurs']];
-    $more = [['/coord/journal', 'clock', 'Journal']];
+    $more = [];
     if (auth('staff')->user()?->can('manage-settings')) {
+        $more[] = ['/coord/partenaires', 'users', 'Partenaires'];
         $more[] = ['/coord/reglages', 'gear', 'Réglages'];
     }
     $more[] = ['/coord/profil', 'user', 'Mon profil'];
