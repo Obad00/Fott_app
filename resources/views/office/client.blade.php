@@ -20,6 +20,8 @@
 @if ($loginCode && ($shown = $loginCode->codeForStaff(auth('staff')->user())))
         <section class="card"><h2>Code de connexion</h2><p><b>{{ trim(chunk_split($shown, 3, ' ')) }}</b> · valable jusqu’à {{ Dates::time($loginCode->expires_at) }}</p><p class="fine">Appelez ce numéro et donnez le code. Ne le donnez jamais à quelqu’un qui vous appelle.</p></section>
 @endif
+        <section class="card"><h2>Connexion</h2><p class="fine">{{ $client->password ? 'Le client a un mot de passe.' : 'Pas encore de mot de passe : le client ne peut pas se connecter.' }} Il se connecte une fois un abonnement payé.</p>
+          <details class="edit" @error('client_password') open @enderror><summary><x-icon name="key" :size="18" /> Donner un nouveau mot de passe</summary><form method="post" action="/coord/client/{{ $client->id }}/mot-de-passe" class="inl" data-confirm="Changer le mot de passe de ce client ?">@csrf<input name="client_password" type="text" autocomplete="off" minlength="{{ config('fott.client_password_min') }}" maxlength="200" required aria-label="Nouveau mot de passe" placeholder="{{ config('fott.client_password_min') }} caractères minimum"><button class="btn btn-sm btn-dark" type="submit">Changer</button></form></details></section>
         <section class="card"><h2>Adresse</h2><p>{{ $client->address }}, {{ $client->quartier?->name }}@if ($client->lat) · position GPS enregistrée @endif</p></section>
         <section class="card"><h2>Abonnement</h2>
 @forelse ($client->subscriptions as $sub)

@@ -52,7 +52,8 @@ class HomePageTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('FOTT vous contacte pour finaliser le paiement.')
+            ->assertSee('Ensuite, payez avec Wave')
+            ->assertSee('href="/connexion"', false)
             ->assertDontSee('lien de paiement sur WhatsApp')
             ->assertDontSee('Devenir livreur')
             ->assertDontSee('/devenir-livreur')

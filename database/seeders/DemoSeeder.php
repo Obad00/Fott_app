@@ -28,7 +28,7 @@ use RuntimeException;
 
 /**
  * Données de démonstration : personnes et numéros FICTIFS (770 00 00 xx). Jamais en production.
- * Mot de passe des comptes bureau : DEMO_STAFF_PASSWORD dans .env.
+ * Mot de passe des comptes bureau et des clients de démo : DEMO_STAFF_PASSWORD dans .env.
  */
 class DemoSeeder extends Seeder
 {
@@ -93,6 +93,10 @@ class DemoSeeder extends Seeder
             $client = Client::updateOrCreate(['phone' => $phone], [
                 'name' => $name, 'quartier_id' => $q[$quartier], 'address' => 'Villa 12, près de la pharmacie (adresse fictive)',
             ]);
+            if (! $client->password) {
+                $client->password = $password; // même mot de passe de test que le bureau (DEMO_STAFF_PASSWORD)
+                $client->save();
+            }
             if ($client->subscriptions()->exists()) {
                 continue;
             }

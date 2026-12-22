@@ -34,6 +34,12 @@
   <input id="f-phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="77 123 45 67" autocomplete="tel" inputmode="tel" required @if ($errors->has('phone') || $errors->has('registered')) aria-invalid="true" @endif maxlength="120">
   {{-- Écart V1 validé : pas de lien de paiement. --}}
   <p class="hint">FOTT vous contacte sur ce numéro.</p></div>
+              <div class="field @error('password') bad @enderror"><label for="f-password">Mot de passe</label>
+  <input id="f-password" name="password" type="password" value="" autocomplete="new-password" required minlength="{{ config('fott.client_password_min') }}" @error('password') aria-invalid="true" @enderror maxlength="200">
+  <p class="hint">{{ config('fott.client_password_min') }} caractères minimum. Avec votre numéro, il sert à entrer dans votre espace.</p></div>
+              <div class="field @error('password') bad @enderror"><label for="f-password2">Retapez le mot de passe</label>
+  <input id="f-password2" name="password_confirmation" type="password" value="" autocomplete="new-password" required maxlength="200">
+  </div>
               <fieldset class="tiles cols-3 tiles-sm @error('quartier') bad @enderror"><legend>Votre quartier</legend>
 @foreach ($quartiers as $quartier)
     <label class="tile"><input type="radio" name="quartier" value="{{ $quartier->name }}" @checked(old('quartier') === $quartier->name) @if ($loop->first) required @endif>
@@ -54,10 +60,10 @@
               <div class="paybtns"><label class="payopt wave"><input type="radio" name="pay_method" value="wave" @checked(old('pay_method', 'wave') === 'wave')><span>Wave</span></label><label class="payopt om"><input type="radio" name="pay_method" value="orange_money" @checked(old('pay_method') === 'orange_money')><span>Orange Money</span></label></div>
             </fieldset>
             <button class="btn btn-primary btn-xl" type="submit" data-total><x-icon name="check" /><span>Je m’abonne</span></button>
-            {{-- Écart V1 (docs/ecarts-maquette.md) : pas de lien de paiement WhatsApp, FOTT appelle le client. --}}
-            <p class="fine center">FOTT vous contacte pour finaliser le paiement. En continuant, vous acceptez les <a href="/conditions">conditions de FOTT</a>.</p>
+            {{-- Paiement : lien marchand Wave sur /paiement, juste après l'inscription. --}}
+            <p class="fine center">Ensuite, payez avec Wave : vous entrez dans votre espace dès que FOTT a reçu votre paiement. En continuant, vous acceptez les <a href="/conditions">conditions de FOTT</a>.</p>
           </form>
-          <p class="again"><a href="/retrouver">Déjà inscrit ? Retrouver mon espace</a></p>
+          <p class="again"><a href="/connexion">Déjà inscrit ? Me connecter</a></p>
           {{-- Écart V1 : « Devenir livreur » retiré (espace livreur en V2). --}}
           <footer class="foot">@foreach ($contactPhones as $tel)<a href="{{ phone_tel($tel) }}"><x-icon name="phone" :size="16" /> {{ phone_display($tel) }}</a>@endforeach</footer>
         </section>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Office;
 
 use App\Actions\ChangeSubscriptionStatus;
 use App\Actions\CorrectSubscriptionEnd;
+use App\Actions\SetClientPassword;
 use App\Enums\PaymentMethod;
 use App\Enums\SubscriptionStatus;
 use App\Http\Controllers\Controller;
@@ -69,6 +70,15 @@ class ClientController extends Controller
             'renewOffers' => TodayController::renewOffers(),
             'methods' => PaymentMethod::cases(),
         ]);
+    }
+
+    /** POST /coord/client/{id}/mot-de-passe : nouveau mot de passe du client (oubli). */
+    public function password(Request $request, Client $client, SetClientPassword $action): RedirectResponse
+    {
+        $request->validate(['client_password' => ['required', 'string', 'max:200']], ['client_password.required' => 'Écrivez le nouveau mot de passe.']);
+        $action->handle($request->user('staff'), $client, $request->string('client_password')->toString());
+
+        return back()->with('status', 'Mot de passe changé. Donnez-le au client par téléphone.');
     }
 
     /** POST /coord/abonnement/{id}/statut : pause, reprise, résiliation, classer sans suite. */

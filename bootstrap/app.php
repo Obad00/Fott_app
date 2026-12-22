@@ -15,9 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Invité : « Retrouver mon espace » côté client, connexion /bureau côté bureau.
+        // Invité : connexion /connexion côté client, /bureau côté bureau.
         $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
-            $request->is('client', 'client/*') => '/retrouver',
+            $request->is('client', 'client/*') => '/connexion',
             $request->is('coord', 'coord/*') => '/bureau',
             default => '/',
         });

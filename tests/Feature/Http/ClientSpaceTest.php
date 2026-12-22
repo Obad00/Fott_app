@@ -27,15 +27,15 @@ class ClientSpaceTest extends TestCase
 
     public function test_guests_are_sent_to_recover_and_clients_away_from_public_pages(): void
     {
-        $this->get('/client')->assertRedirect('/retrouver');
-        $this->get('/client/etat')->assertRedirect('/retrouver');
+        $this->get('/client')->assertRedirect('/connexion');
+        $this->get('/client/etat')->assertRedirect('/connexion');
 
         $this->actingAs($this->unpaidClient(), 'client');
         $this->get('/')->assertRedirect('/client');
-        $this->get('/retrouver')->assertRedirect('/client');
+        $this->get('/connexion')->assertRedirect('/client');
     }
 
-    public function test_unpaid_client_sees_fott_will_contact_them(): void
+    public function test_unpaid_client_sees_the_wave_payment_link(): void
     {
         $client = $this->unpaidClient(attrs: ['name' => 'Aminata Sarr']);
 
@@ -43,7 +43,7 @@ class ClientSpaceTest extends TestCase
             ->assertSee('Bonjour Aminata')
             ->assertSee('FOTT Essential · 20 kg · 2 passages par mois')
             ->assertSee('Payez <span class="amount">16'."\u{00A0}".'000 FCFA</span>', false)
-            ->assertSee('pour finaliser le paiement.')
+            ->assertSee('href="https://pay.wave.com/m/M_sn_Ui_PWEw3C_I5/c/sn/"', false)
             ->assertDontSee('J’ai payé')
             ->assertDontSee('Lien de paiement')
             ->assertDontSee('Demander une collecte')
@@ -153,7 +153,7 @@ class ClientSpaceTest extends TestCase
     {
         $this->actingAs($this->unpaidClient(), 'client')->post('/deconnexion')->assertRedirect('/');
 
-        $this->get('/client')->assertRedirect('/retrouver');
+        $this->get('/client')->assertRedirect('/connexion');
     }
 
     public function test_conditions_page_exists(): void

@@ -101,7 +101,7 @@ class StaffAuthTest extends TestCase
 
     public function test_the_office_address_is_never_linked_on_client_pages(): void
     {
-        foreach (['/', '/retrouver', '/conditions'] as $page) {
+        foreach (['/', '/connexion', '/conditions'] as $page) {
             $this->get($page)->assertDontSee('/bureau')->assertDontSee('/coord');
         }
         $this->actingAs($this->activeClient(), 'client');

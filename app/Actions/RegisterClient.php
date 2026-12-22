@@ -17,7 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Inscription : crée le client et son abonnement « à payer », au prix figé de la formule.
- * Un numéro déjà inscrit ne crée pas de doublon : erreur « registered » (renvoi vers Retrouver mon espace).
+ * Le client choisit son mot de passe ; il pourra se connecter une fois l'abonnement payé.
+ * Un numéro déjà inscrit ne crée pas de doublon : erreur « registered » (renvoi vers la connexion).
  */
 class RegisterClient
 {
@@ -33,6 +34,7 @@ class RegisterClient
         int $planId,
         Periodicity $periodicity,
         PaymentMethod $preferredMethod,
+        string $password,
     ): Client {
         $normalized = Phone::normalize($phone)
             ?? throw ValidationException::withMessages(['phone' => 'Écrivez un numéro valide, par exemple 77 123 45 67.']);
@@ -50,8 +52,8 @@ class RegisterClient
         }
 
         try {
-            return DB::transaction(function () use ($name, $normalized, $zone, $address, $lat, $lng, $plan, $periodicity, $preferredMethod) {
-                $client = Client::create([
+            return DB::transaction(function () use ($name, $normalized, $zone, $address, $lat, $lng, $plan, $periodicity, $preferredMethod, $password) {
+                $client = new Client([
                     'name' => trim($name),
                     'phone' => $normalized,
                     'quartier_id' => $zone->id,
@@ -59,6 +61,8 @@ class RegisterClient
                     'lat' => $lat,
                     'lng' => $lng,
                 ]);
+                $client->password = $password;
+                $client->save();
 
                 $subscription = Subscription::freezeFrom($plan, $periodicity);
                 $subscription->client_id = $client->id;
@@ -85,7 +89,7 @@ class RegisterClient
     private function alreadyRegistered(): ValidationException
     {
         return ValidationException::withMessages([
-            'registered' => 'Ce numéro est déjà inscrit. Retrouvez votre espace avec votre numéro.',
+            'registered' => 'Ce numéro est déjà inscrit. Connectez-vous avec votre numéro et votre mot de passe.',
         ]);
     }
 }

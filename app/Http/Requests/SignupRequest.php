@@ -21,6 +21,7 @@ class SignupRequest extends FormRequest
             'plan_id' => ['required', 'integer'],
             'periodicity' => ['required', Rule::enum(Periodicity::class)],
             'pay_method' => ['required', Rule::in(['wave', 'orange_money'])],
+            'password' => ['required', 'string', 'min:'.config('fott.client_password_min'), 'max:200', 'confirmed'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
         ];
@@ -38,6 +39,10 @@ class SignupRequest extends FormRequest
             'plan_id.*' => 'Choisissez une formule.',
             'periodicity.*' => 'Choisissez par mois ou par an.',
             'pay_method.*' => 'Choisissez Wave ou Orange Money.',
+            'password.required' => 'Choisissez un mot de passe.',
+            'password.min' => 'Le mot de passe doit faire au moins :min caractères.',
+            'password.max' => 'Le mot de passe est trop long.',
+            'password.confirmed' => 'Les deux mots de passe sont différents.',
             'lat.*' => 'La position n’a pas pu être lue. Vous pouvez continuer sans.',
             'lng.*' => 'La position n’a pas pu être lue. Vous pouvez continuer sans.',
         ];

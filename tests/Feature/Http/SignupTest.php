@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http;
 
+use App\Actions\ActivateSubscription;
 use App\Enums\ActorType;
 use App\Enums\PaymentMethod;
 use App\Enums\Periodicity;
@@ -12,6 +13,7 @@ use App\Models\Plan;
 use App\Models\Quartier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\FottFixtures;
 use Tests\TestCase;
 
@@ -36,12 +38,13 @@ class SignupTest extends TestCase
             'address' => 'Villa 3, près de la mosquée',
             'lat' => '14.7466', 'lng' => '-17.5122',
             'pay_method' => 'orange_money',
+            'password' => 'linge-propre', 'password_confirmation' => 'linge-propre',
         ];
     }
 
     public function test_signup_creates_client_and_unpaid_subscription_at_frozen_price(): void
     {
-        $this->post('/abonnement', $this->form())->assertRedirect('/client');
+        $this->post('/abonnement', $this->form())->assertRedirect('/paiement');
 
         $client = Client::sole();
         $this->assertSame('221775554433', $client->phone);
@@ -52,13 +55,45 @@ class SignupTest extends TestCase
         $this->assertSame(460800, $sub->price);
         $this->assertSame(PaymentMethod::OrangeMoney, $sub->preferred_method);
         $this->assertNull($sub->starts_on);
-        $this->assertTrue(Auth::guard('client')->user()->is($client));
+        $this->assertTrue(Hash::check('linge-propre', $client->password));
+        $this->assertFalse(Auth::guard('client')->check(), 'pas d’espace client avant le paiement');
         $this->assertSame(ActorType::Client, AuditLog::where('action', 'Inscription client')->sole()->actor_type);
+    }
+
+    public function test_signup_shows_the_wave_payment_page(): void
+    {
+        $this->post('/abonnement', $this->form(['pay_method' => 'wave']));
+
+        $this->get('/paiement')->assertOk()
+            ->assertSee('Payez <span class="amount">460'."\u{00A0}".'800 FCFA</span>', false)
+            ->assertSee('href="https://pay.wave.com/m/M_sn_Ui_PWEw3C_I5/c/sn/"', false)
+            ->assertSee('77 555 44 33')
+            ->assertDontSee('Avec Orange Money');
+        $this->get('/client')->assertRedirect('/connexion');
+    }
+
+    public function test_orange_money_choice_also_shows_the_fott_number(): void
+    {
+        $this->post('/abonnement', $this->form());
+
+        $this->get('/paiement')->assertSee('Avec Orange Money')->assertSee('78 156 01 56');
+    }
+
+    public function test_password_is_required_and_must_be_confirmed(): void
+    {
+        $this->post('/abonnement', $this->form(['password' => 'court', 'password_confirmation' => 'court']))
+            ->assertSessionHasErrors(['password' => 'Le mot de passe doit faire au moins 8 caractères.']);
+        $this->post('/abonnement', $this->form(['password_confirmation' => 'autre-chose']))
+            ->assertSessionHasErrors(['password' => 'Les deux mots de passe sont différents.']);
+        $this->assertSame(0, Client::count());
     }
 
     public function test_client_stays_signed_in_for_twelve_months(): void
     {
-        $response = $this->post('/abonnement', $this->form());
+        $this->post('/abonnement', $this->form());
+        app(ActivateSubscription::class)->handle(Client::sole()->subscriptions()->sole(), null);
+
+        $response = $this->post('/connexion', ['phone' => '77 555 44 33', 'password' => 'linge-propre'])->assertRedirect('/client');
 
         $this->assertSame(365 * 24 * 60, config('auth.guards.client.remember'));
         $cookie = collect($response->headers->getCookies())->first(fn ($c) => str_starts_with($c->getName(), 'remember_client_'));
@@ -89,14 +124,13 @@ class SignupTest extends TestCase
     public function test_an_already_registered_number_does_not_create_a_duplicate(): void
     {
         $this->post('/abonnement', $this->form());
-        $this->post('/deconnexion');
 
         $this->from('/')->post('/abonnement', $this->form(['phone' => '77 555 44 33', 'name' => 'Autre']))->assertRedirect('/');
 
         $this->assertSame(1, Client::count());
         $this->get('/')
-            ->assertSee('Ce numéro est déjà inscrit. Retrouvez votre espace avec votre numéro.')
-            ->assertSee('<a href="/retrouver">Retrouver mon espace</a>', false);
+            ->assertSee('Ce numéro est déjà inscrit. Connectez-vous avec votre numéro et votre mot de passe.')
+            ->assertSee('<a href="/connexion">Me connecter</a>', false);
     }
 
     public function test_an_unserved_area_shows_the_fott_number(): void
@@ -126,12 +160,11 @@ class SignupTest extends TestCase
         $this->assertSame(0, Client::count());
 
         // Un autre numéro, depuis la même IP (CGNAT), passe.
-        $this->post('/abonnement', $this->form(['phone' => '76 111 22 33']))->assertRedirect('/client');
-        $this->post('/deconnexion');
+        $this->post('/abonnement', $this->form(['phone' => '76 111 22 33']))->assertRedirect('/paiement');
 
         // 10 minutes plus tard, le premier numéro peut réessayer.
         $this->travel(11)->minutes();
-        $this->post('/abonnement', $this->form())->assertRedirect('/client');
+        $this->post('/abonnement', $this->form())->assertRedirect('/paiement');
     }
 
     public function test_signup_ip_limit_is_wide_ten_per_minute(): void
@@ -143,7 +176,7 @@ class SignupTest extends TestCase
         $this->post('/abonnement', $this->form(['phone' => '77 000 10 99']))->assertSessionHasErrors('throttle');
 
         $this->travel(61)->seconds();
-        $this->post('/abonnement', $this->form(['phone' => '77 000 10 99']))->assertRedirect('/client');
+        $this->post('/abonnement', $this->form(['phone' => '77 000 10 99']))->assertRedirect('/paiement');
     }
 
     public function test_a_landline_is_refused_with_the_mockup_message(): void

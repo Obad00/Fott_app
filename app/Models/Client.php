@@ -13,14 +13,17 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 
-/** Client abonné (guard « client ») : pas de mot de passe, session longue + code à 6 chiffres. */
+/**
+ * Client abonné (guard « client ») : téléphone + mot de passe, session longue.
+ * Il ne peut se connecter qu'une fois un abonnement payé (enregistré par le bureau) : hasPaid().
+ */
 class Client extends Authenticatable
 {
     use HasFactory, HasPhone;
 
     protected $fillable = ['name', 'phone', 'quartier_id', 'address', 'lat', 'lng'];
 
-    protected $hidden = ['remember_token'];
+    protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
     {
@@ -28,13 +31,17 @@ class Client extends Authenticatable
             'lat' => 'decimal:7',
             'lng' => 'decimal:7',
             'last_seen_at' => 'datetime',
+            'password' => 'hashed',
         ];
     }
 
-    /** Pas de mot de passe côté client : connexion par session longue et code à 6 chiffres. */
-    public function getAuthPassword(): string
+    /**
+     * Au moins un abonnement payé : condition pour se connecter. Un abonnement ne démarre (starts_on)
+     * qu'au premier paiement reçu par le bureau (RecordPayment → ActivateSubscription).
+     */
+    public function hasPaid(): bool
     {
-        return '';
+        return $this->subscriptions()->whereNotNull('starts_on')->exists();
     }
 
     public function quartier(): BelongsTo

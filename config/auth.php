@@ -10,7 +10,8 @@ return [
     | Deux espaces, deux guards
     |--------------------------------------------------------------------------
     |
-    | « client » : clients abonnés, sans mot de passe (session longue, code à 6 chiffres).
+    | « client » : clients abonnés, téléphone + mot de passe (/connexion), session longue. Connexion
+    |              possible une fois un abonnement payé. Code à 6 chiffres désactivé pour l'instant.
     | « staff »  : bureau FOTT, téléphone + mot de passe (/bureau).
     | V2 : un guard « courier » (et une route /api) pour l'application livreur.
     |

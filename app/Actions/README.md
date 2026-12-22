@@ -33,7 +33,9 @@ rien n'est à réécrire.
 | Lot | Action | Rôle | État |
 |---|---|---|---|
 | 1 | `RegisterClient` | Inscription : client + abonnement « à payer » au prix figé ; pas de doublon de numéro ; quartier desservi | ✅ |
-| 1 | `RequestLoginCode` / `VerifyLoginCode` | Retrouver mon espace : code à 6 chiffres, 15 min, 5 essais, limites par numéro et par IP | ✅ |
+| 1 | `RequestLoginCode` / `VerifyLoginCode` | Retrouver mon espace : code à 6 chiffres, 15 min, 5 essais, limites par numéro et par IP. **Désactivé pour l'instant** (routes retirées) | ⏸ |
+| 1 | `AuthenticateClient` | Connexion client : téléphone + mot de passe, 5 échecs par numéro en 15 min ; avant paiement → page /paiement (lien Wave) | ✅ |
+| 3 | `SetClientPassword` | Le bureau donne un nouveau mot de passe au client (oubli) ; journalisé sans le mot de passe | ✅ |
 | 1 | `RequestPickup` | Demander une collecte (abonnement actif, période, créneau, capacité sous verrou) | ✅ |
 | 1 | `CancelPickup` | Annuler une collecte « planifie » avant son créneau ; le passage est rendu | ✅ |
 | 1 | `ReportIncident` | Signaler un problème (client) | ✅ |

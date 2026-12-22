@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ClientAuthController;
 use App\Http\Controllers\ClientSpaceController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LogoutController;
@@ -15,7 +16,6 @@ use App\Http\Controllers\Office\SettingsController;
 use App\Http\Controllers\Office\TodayController;
 use App\Http\Controllers\Office\TrackingController;
 use App\Http\Controllers\PickupController;
-use App\Http\Controllers\RecoverController;
 use App\Http\Controllers\SignupController;
 use App\Http\Controllers\StaffAuthController;
 use Illuminate\Support\Facades\Route;
@@ -24,9 +24,11 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest:client')->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::post('/abonnement', SignupController::class)->middleware('throttle:signup');
-    Route::get('/retrouver', [RecoverController::class, 'show']);
-    Route::post('/retrouver', [RecoverController::class, 'requestCode']);
-    Route::post('/retrouver/code', [RecoverController::class, 'verify']);
+    Route::get('/connexion', [ClientAuthController::class, 'show']);
+    Route::post('/connexion', [ClientAuthController::class, 'login']);
+    Route::get('/paiement', [ClientAuthController::class, 'payment']);
+    // Ancienne adresse « Retrouver mon espace » (code à 6 chiffres, désactivé pour l'instant).
+    Route::permanentRedirect('/retrouver', '/connexion');
 });
 Route::get('/conditions', [HomeController::class, 'conditions']);
 Route::post('/deconnexion', LogoutController::class);
@@ -71,6 +73,7 @@ Route::middleware(['auth:staff', 'auth.session', 'staff.active', 'can:use-office
     // LOT 3 : clients, livreurs, journal
     Route::get('/clients', [ClientController::class, 'index']);
     Route::get('/client/{client}', [ClientController::class, 'show'])->whereNumber('client')->name('coord.client');
+    Route::post('/client/{client}/mot-de-passe', [ClientController::class, 'password'])->whereNumber('client');
     Route::post('/abonnement/{subscription}/statut', [ClientController::class, 'changeStatus'])->whereNumber('subscription');
     Route::post('/abonnement/{subscription}/fin', [ClientController::class, 'correctEnd'])->whereNumber('subscription')->middleware('can:manage-settings');
     Route::get('/livreurs', [CourierController::class, 'index']);

@@ -1,6 +1,6 @@
 {{--
     /client — l'écran change selon l'état. Maquette : cli_apayer (adapté V1), cli_abonnee, cli_prevue…cli_livre.
-    Écarts V1 (docs/ecarts-maquette.md) : pas de lien de paiement ni de « J’ai payé », FOTT contacte le client.
+    Paiement de l'abonnement : lien marchand Wave (config fott.wave_payment_url). Pas de « J’ai payé » : le bureau enregistre le paiement.
 --}}
 @php
     use App\Enums\SubscriptionStatus;
@@ -21,8 +21,8 @@
       <p class="eyebrow">Dernière étape</p>
       <h2>Payez <span class="amount">{{ money($subscription->price) }} FCFA</span></h2>
       <p class="muted">{{ $subscription->plan->name }} · {{ $subscription->periodicity === \App\Enums\Periodicity::Annual ? 'par an' : 'par mois' }}</p>
-      <p class="wa-line"><x-icon name="chat" :size="20" /><span>FOTT vous contacte au <b>{{ $client->phone_display }}</b> pour finaliser le paiement.</span></p>
-      @if ($subscription->preferred_method)<p class="howto">Vous avez choisi <b>{{ $subscription->preferred_method->label() }}</b>. Cet écran se met à jour tout seul dès que FOTT a reçu votre paiement.</p>@endif
+      <a class="btn btn-primary btn-block" href="{{ config('fott.wave_payment_url') }}" rel="noopener" target="_blank"><x-icon name="cash" :size="20" /><span>Payer avec Wave</span></a>
+      <p class="howto">Sur la page Wave, écrivez le montant : <b>{{ money($subscription->price) }} FCFA</b>. Cet écran se met à jour tout seul dès que FOTT a reçu votre paiement.</p>
     </section>
 @endif
 @foreach ($overdue as $p)

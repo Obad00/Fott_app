@@ -7,9 +7,8 @@ use App\Enums\PaymentMethod;
 use App\Enums\Periodicity;
 use App\Http\Requests\SignupRequest;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
 
-/** POST /abonnement : inscription, puis connexion directe avec session longue. */
+/** POST /abonnement : inscription, puis page de paiement (connexion possible une fois l'abonnement payé). */
 class SignupController extends Controller
 {
     public function __invoke(SignupRequest $request, RegisterClient $register): RedirectResponse
@@ -24,11 +23,12 @@ class SignupController extends Controller
             planId: $request->integer('plan_id'),
             periodicity: Periodicity::from($request->string('periodicity')->toString()),
             preferredMethod: PaymentMethod::from($request->string('pay_method')->toString()),
+            password: $request->string('password')->toString(),
         );
 
-        Auth::guard('client')->login($client, remember: true);
         $request->session()->regenerate();
+        $request->session()->put(ClientAuthController::PENDING, $client->id);
 
-        return redirect('/client');
+        return redirect('/paiement');
     }
 }

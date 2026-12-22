@@ -8,6 +8,12 @@ return [
     // Mot de passe de départ des membres du bureau créés par StaffSeeder. Vide = un mot de passe aléatoire par compte, affiché une fois.
     'staff_initial_password' => env('STAFF_INITIAL_PASSWORD'),
 
+    // Paiement de l'abonnement : lien marchand Wave montré au client après l'inscription.
+    'wave_payment_url' => env('WAVE_PAYMENT_URL', 'https://pay.wave.com/m/M_sn_Ui_PWEw3C_I5/c/sn/'),
+
+    // Mot de passe des clients : longueur minimale.
+    'client_password_min' => 8,
+
     // HSTS (production) : durée en secondes. 1 semaine au départ ; 31536000 (1 an) après un mois sans incident de certificat.
     'hsts_max_age' => (int) env('HSTS_MAX_AGE', 604800),
 
@@ -31,5 +37,7 @@ return [
         'per_ip_per_hour' => 100,
         // Connexion du bureau : 5 échecs par numéro en 15 minutes (les réussites ne comptent pas).
         'staff_login' => ['max' => 5, 'minutes' => 15],
+        // Connexion client : idem.
+        'client_login' => ['max' => 5, 'minutes' => 15],
     ],
 ];
