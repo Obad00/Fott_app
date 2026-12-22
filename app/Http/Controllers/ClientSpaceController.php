@@ -11,7 +11,6 @@ use App\Enums\PaymentType;
 use App\Enums\SubscriptionStatus;
 use App\Http\Requests\ClientInfoRequest;
 use App\Models\Client;
-use App\Models\Quartier;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -56,7 +55,6 @@ class ClientSpaceController extends Controller
                 ->where('type', PaymentType::Overage)->where('status', PaymentStatus::Due)->orderBy('id')->get(),
             'period' => $period,
             'usage' => $period ? $subscription->usageIn($period) : null,
-            'quartiers' => Quartier::served()->get(),
             'contactPhone' => $settings->get('contact_phones', [])[0] ?? null,
             'whatsapp' => $settings->get('contact_whatsapp'),
             'liveVersion' => $client->liveFingerprint(),
@@ -82,7 +80,7 @@ class ClientSpaceController extends Controller
             $request->filled('lng') ? (float) $request->input('lng') : null,
         );
 
-        return redirect('/client#infos')->with('status', 'C’est enregistré.');
+        return redirect('/client/profil')->with('status', 'C’est enregistré.');
     }
 
     public function reportIncident(Request $request, ReportIncident $action): RedirectResponse

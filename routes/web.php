@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ClientAuthController;
+use App\Http\Controllers\ClientProfileController;
 use App\Http\Controllers\ClientSpaceController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LogoutController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Office\IncidentController;
 use App\Http\Controllers\Office\JournalController;
 use App\Http\Controllers\Office\OveragePaymentController;
 use App\Http\Controllers\Office\PaymentController;
+use App\Http\Controllers\Office\ProfileController;
 use App\Http\Controllers\Office\SettingsController;
 use App\Http\Controllers\Office\TodayController;
 use App\Http\Controllers\Office\TrackingController;
@@ -42,6 +44,8 @@ Route::middleware('auth:client')->prefix('client')->group(function () {
     Route::post('/annuler/{cycle}', [PickupController::class, 'cancel'])->whereNumber('cycle');
     Route::post('/probleme', [ClientSpaceController::class, 'reportIncident']);
     Route::post('/infos', [ClientSpaceController::class, 'updateInfo']);
+    Route::get('/profil', [ClientProfileController::class, 'show']);
+    Route::post('/profil/mot-de-passe', [ClientProfileController::class, 'password']);
 });
 
 // Bureau : connexion (adresse jamais liée côté client, jamais indexée)
@@ -54,6 +58,9 @@ Route::middleware(['guest:staff', 'noindex'])->group(function () {
 Route::middleware(['auth:staff', 'auth.session', 'staff.active', 'can:use-office', 'noindex'])->prefix('coord')->group(function () {
     Route::get('/', [TodayController::class, 'show']);
     Route::get('/etat', [TodayController::class, 'state']);
+    Route::get('/profil', [ProfileController::class, 'show']);
+    Route::post('/profil', [ProfileController::class, 'update']);
+    Route::post('/profil/mot-de-passe', [ProfileController::class, 'password']);
     Route::post('/client/{client}/paiement', [PaymentController::class, 'store'])->whereNumber('client');
     Route::post('/cycle/{cycle}/livreur', [AssignmentController::class, 'one'])->whereNumber('cycle');
     Route::post('/collectes/attribuer', [AssignmentController::class, 'many']);

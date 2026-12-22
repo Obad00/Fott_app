@@ -64,24 +64,6 @@
         <details class="more"><summary><x-icon name="alert" :size="20" /> Signaler un problème</summary>
           <div class="probs">@foreach ([['linge_manquant_abime', 'shirt', 'Linge manquant ou abîmé'], ['retard', 'clock', 'C’est en retard'], ['autre', 'question', 'Autre problème']] as [$value, $icon, $label])<form method="post" action="/client/probleme" data-confirm="Signaler : {{ $label }} ?">@csrf<input type="hidden" name="category" value="{{ $value }}"><button type="submit" class="btn btn-ghost btn-block"><x-icon :name="$icon" :size="20" /><span>{{ $label }}</span></button></form>@endforeach</div>
         </details>
-        <details class="more" id="infos" @if ($errors->hasAny(['name', 'quartier', 'address'])) open @endif><summary><x-icon name="user" :size="20" /> Mes infos</summary>
-          <form method="post" action="/client/infos" class="form">@csrf
-            <div class="field @error('name') bad @enderror"><label for="f-name">Prénom et nom</label>
-  <input id="f-name" name="name" type="text" value="{{ old('name', $client->name) }}" required maxlength="120">
-  </div>
-            <div class="field @error('quartier') bad @enderror"><label for="f-quartier">Quartier</label>
-  <select id="f-quartier" name="quartier" required><option value="">Choisir</option>@foreach ($quartiers as $q)<option value="{{ $q->name }}" @selected(old('quartier', $client->quartier?->name) === $q->name)>{{ $q->name }}</option>@endforeach</select></div>
-            <div class="field @error('address') bad @enderror"><label for="f-address">Adresse et repère</label>
-  <input id="f-address" name="address" type="text" value="{{ old('address', $client->address) }}" required maxlength="200">
-  </div>
-            <div class="field geo" data-geo-box>
-    <input type="hidden" name="lat" value="{{ $client->lat }}"><input type="hidden" name="lng" value="{{ $client->lng }}">
-    <button type="button" class="btn btn-soft btn-block {{ $client->lat ? 'is-ok' : '' }}" data-geo><x-icon name="pin" :size="20" /><span>{{ $client->lat ? 'Position ajoutée' : 'Ajouter ma position' }}</span></button>
-    <p class="hint">Facultatif · aide le livreur à vous trouver.</p></div>
-            <p class="muted small">Téléphone : {{ $client->phone_display }}</p>
-            <button class="btn btn-dark btn-block" type="submit"><x-icon name="check" :size="20" /><span>Enregistrer</span></button>
-          </form>
-          <form method="post" action="/deconnexion">@csrf<button type="submit" class="link small"><x-icon name="logout" :size="16" /> Se déconnecter de ce téléphone</button></form>
-        </details>
+        <a class="btn btn-ghost btn-block" href="/client/profil"><x-icon name="user" :size="20" /><span>Mon profil</span></a>
       </section>
 @endsection

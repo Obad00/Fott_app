@@ -142,7 +142,7 @@ class ClientSpaceTest extends TestCase
         $this->assertSame(IncidentCategory::Late, Incident::sole()->category);
         $this->post('/client/probleme', ['category' => 'client_absent'])->assertSessionHasErrors('category');
 
-        $this->post('/client/infos', ['name' => 'Nouveau Nom', 'quartier' => 'Yoff', 'address' => 'Rue 5'])->assertRedirect('/client#infos');
+        $this->post('/client/infos', ['name' => 'Nouveau Nom', 'quartier' => 'Yoff', 'address' => 'Rue 5'])->assertRedirect('/client/profil');
         $client->refresh();
         $this->assertSame(['Nouveau Nom', 'Yoff', 'Rue 5'], [$client->name, $client->quartier->name, $client->address]);
         $this->post('/client/infos', ['name' => 'X', 'quartier' => 'Dakar-Plateau', 'address' => 'Rue 5'])
