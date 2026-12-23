@@ -18,6 +18,7 @@ class PhoneTest extends TestCase
             'indicatif 00221' => ['00221 76 000 00 01', '221760000001'],
             'indicatif 221 sans +' => ['221 75 123 45 67', '221751234567'],
             'déjà normalisé' => ['221701234567', '221701234567'],
+            'préfixe 71' => ['71 123 45 67', '221711234567'],
             'tirets et points' => ['77-123.45.67', '221771234567'],
             'espaces autour' => ['  70 000 00 00  ', '221700000000'],
         ];
@@ -31,7 +32,7 @@ class PhoneTest extends TestCase
 
     public function test_every_listed_mobile_prefix_is_accepted(): void
     {
-        $this->assertSame(['70', '75', '76', '77', '78'], Phone::MOBILE_PREFIXES);
+        $this->assertSame(['70', '71', '75', '76', '77', '78'], Phone::MOBILE_PREFIXES);
         foreach (Phone::MOBILE_PREFIXES as $prefix) {
             $this->assertSame('221'.$prefix.'1234567', Phone::normalize($prefix.' 123 45 67'));
         }

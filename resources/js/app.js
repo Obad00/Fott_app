@@ -132,6 +132,24 @@
     });
   });
 
+  // Mot de passe : bouton œil pour l'afficher ou le masquer
+  var svg = function (d) { return '<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var eye = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  document.querySelectorAll('input[type=password]').forEach(function (input) {
+    var box = document.createElement('span'), b = document.createElement('button');
+    box.className = 'pwd'; b.type = 'button'; b.className = 'pwd-eye';
+    input.parentNode.insertBefore(box, input); box.appendChild(input); box.appendChild(b);
+    var show = function (on) {
+      input.type = on ? 'text' : 'password';
+      b.innerHTML = svg(on ? eye + '<path d="M4 4l16 16"/>' : eye);
+      b.setAttribute('aria-label', on ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+    };
+    b.addEventListener('click', function () { show(input.type === 'password'); });
+    // Remasqué à l'envoi, pour que le navigateur le traite bien comme un mot de passe
+    if (input.form) input.form.addEventListener('submit', function () { show(false); });
+    show(false);
+  });
+
   // Copier le numéro de paiement
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {

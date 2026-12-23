@@ -11,9 +11,10 @@ final class Phone
     /**
      * Préfixes mobiles sénégalais acceptés (2 premiers chiffres des 9 chiffres nationaux).
      * 70 : Expresso · 75, 76 : Free · 77, 78 : Orange (Sonatel).
+     * 71 est également accepté.
      * À compléter ici si un nouvel opérateur ou préfixe apparaît.
      */
-    public const MOBILE_PREFIXES = ['70', '75', '76', '77', '78'];
+    public const MOBILE_PREFIXES = ['70', '71', '75', '76', '77', '78'];
 
     public const COUNTRY_CODE = '221';
 

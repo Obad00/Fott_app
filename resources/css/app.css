@@ -132,6 +132,11 @@ main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
 input, select, textarea { width: 100%; font: inherit; font-size: 1.05rem; padding: .8em .95em; min-height: 54px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white); color: var(--ink); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--water); box-shadow: 0 0 0 4px var(--water-soft); }
 input[type=checkbox], input[type=radio] { width: auto; min-height: 0; }
+.pwd { position: relative; display: block; }
+.pwd input[type] { padding-right: 52px; }
+.pwd input::-ms-reveal { display: none; }
+.pwd-eye { position: absolute; top: 0; right: 0; bottom: 0; width: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--navy); cursor: pointer; }
+.pwd-eye:focus-visible { outline: 3px solid var(--water); outline-offset: -3px; }
 .field.bad label, .tiles.bad legend { color: var(--bad); }
 .field.bad input, .field.bad select { border-color: var(--bad); background: #fffafa; }
 .tiles.bad .tile span { border-color: #f1aaa3; }
